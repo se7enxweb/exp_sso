@@ -1,16 +1,26 @@
 # exp_sso: the single sign-on views of exp_sso behind request-shield (exp_request_shield).
-# Include it after exponential.rules in the site's main rule file:
-#   include     exp_sso.rules
 #
-# - The hive endpoint takes POST from the login site's server, which never passes a browser check.
-# - The profile endpoint is asked by the member sites' servers (signed GET): no browser check either.
+# Self-contained and safe in every shield setup: with or without exponential.rules (EXP-POST, EXP-STRICT), with or
+# without a POST allow list of the site's own. Nothing here limits a method or switches a check on for the rest of
+# the site: there is no "allow" line (one "allow POST" creates a POST allow list, and on a site that has none every
+# other POST would answer 405), and "post-origin except" only leaves paths out where "post-origin same" is on.
+#
+# Include it in the site's main rule file (after "include exponential.rules" where the site has it), either from the
+# extension or as a copy next to the main file:
+#   include     /path/to/the/installation/extension/exp_sso/share/request-shield/exp_sso.rules
+#   include     exp_sso.rules
+# A member site that receives hive events (POST /expsso/hive) and whose rules allow POST only at some paths
+# (exponential.rules' EXP-POST, or "allow POST" lines of its own) includes exp_sso-hive.rules as well. See
+# doc/INSTALL.md, "Behind request-shield".
+#
+# - The profile and hive endpoints are asked by the other sites' servers (a signed GET, a signed POST), which never
+#   pass a browser check; a hive POST comes without an Origin of this site.
 # - accept, check, issue, login and logout are reached by redirects between the sites: page views of a browser.
-# - The query parameters of the views are declared (query strict refuses any other).
+# - The query parameters of the views are declared (where "query strict" is on, it refuses any other).
 # - Every view of the module counts in a budget of its own, before the kernel starts; exp_sso keeps its own
 #   per-view limits in exp_sso.ini [SecuritySettings] RateLimit[] as well.
-[EXPSSO-HIVE-POST]   allow POST **/expsso/hive
-[EXPSSO-HIVE-ORIGIN] post-origin except **/expsso/hive
-[EXPSSO-NOCHECK]     challenge-exempt **/expsso/hive **/expsso/profile
+[EXPSSO-HIVE-ORIGIN] post-origin except **/expsso/hive                            # server to server: the request signature decides, not the Origin
+[EXPSSO-NOCHECK]     challenge-exempt **/expsso/hive **/expsso/profile             # asked by servers: never the browser check
 [EXPSSO-TOKEN-Q]     query expsso_token /[A-Za-z0-9_.-]{1,4096}/                   # a token handed to any page (eZExpSsoSSOHandler)
 match regex (?i)/expsso/ {
   [EXPSSO-BUDGET]    limit expsso 120/min                                         # every sign-in step together, per visitor
@@ -19,9 +29,6 @@ match regex (?i)/expsso/ {
   expect GET /expsso/accept/eyJ2IjoxfQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?r=%2Fforum with pass   answered
   expect GET /expsso/issue?aud=forums.example.com&r=%2F&silent=1 with pass     answered
   expect GET /expsso/logout/step/1?r=%2F&s=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA with pass   answered
-  expect GET /expsso/check?r=%2F&debug=1 with pass                           404 by EXP-STRICT
   expect GET /expsso/check?r=%2F  times 121 with pass                        429 by EXPSSO-BUDGET   # past 120 a minute: refused
 }
-expect POST /expsso/hive                            answered
-expect POST /expsso/hive header Origin:https://evil.example   answered     # server to server: no Origin rule here, the signature decides
 expect GET /forum/topic/1?expsso_token=eyJ2IjoxfQ.abc with pass   answered

@@ -1,0 +1,14 @@
+# exp_sso: the hive endpoint (POST /expsso/hive) on a site whose rules allow POST only at some paths.
+#
+# Include it after exp_sso.rules ONLY on a member site that
+#   1. receives hive events from the login site (exp_sso.ini [HiveReceiverSettings]), and
+#   2. has a POST allow list: exponential.rules (EXP-POST) or "allow POST" lines of its own.
+#       include     exp_sso.rules
+#       include     exp_sso-hive.rules
+# On a site without a POST allow list, POST is open everywhere already and this file is not needed: there its one
+# "allow POST" line would create the list, and every other POST of the site would answer 405.
+#
+# Check the result with: php extension/exp_request_shield/bin/request-shield test <main rule file>
+[EXPSSO-HIVE-POST]   allow POST **/expsso/hive                                     # the signed user events of the login site
+expect POST /expsso/hive                                         answered
+expect POST /expsso/hive header Origin:https://evil.example      answered     # server to server: no Origin rule here, the signature decides
