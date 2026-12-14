@@ -127,6 +127,16 @@ and what was deprecated.
 - Deprecated:
 -->
 
+### 1.0.2 (2026-12-14)
+
+- Required steps: none besides the code update; no table, setting or rule file changes. On Exponential Velocity
+  restart the workers (deploy) so they load the changed class.
+- Optional steps: visitors who signed in by single sign-on before the update and still have no `is_logged_in` cookie
+  get it with their next uncached page, or sign in again. A front cache that keys on `is_logged_in` needs no change.
+- Order of upgrade between sites: members first or the login site first, either works; only the member's accept view
+  and sign-out change.
+- Deprecated: nothing.
+
 ### 1.0.1 (2026-12-14)
 
 - Required steps: widen the time columns of the `expsso_*` tables to 64 bits (year 2038), on every installation that

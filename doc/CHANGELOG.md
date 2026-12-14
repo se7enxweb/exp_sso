@@ -6,6 +6,20 @@ All releases of exp_sso, newest first. Entries are grouped as Added, Updated, Re
 Deprecated when they apply). Version numbers and the support periods are explained in [RELEASES.md](RELEASES.md);
 upgrade steps per version are in [UPGRADING.md](UPGRADING.md#version-notes).
 
+## 1.0.2 (2026-12-14)
+
+- Fixed: a visitor signed in by single sign-on saw cached pages as if signed out. The accept view signed in and
+  redirected before the kernel sets its `is_logged_in` cookie at the end of a request, so the page the visitor landed
+  on, and every page after it, could be answered by a front cache (Cloudflare, Varnish, nginx, Velocity's response
+  cache) with its anonymous copy until some uncached page set the cookie. `expSsoService::signIn()` now sends
+  `is_logged_in` itself, exactly as the kernel does: the same value, path, domain, lifetime, Secure and SameSite as
+  the session cookie (`eZSession::siteCookieOptions()`, from `site.ini [Session]`; the session cookie's parameters on
+  an older kernel), not HttpOnly, and not at all when `[SiteAccessSettings] CheckValidity=true`.
+- Fixed: every sign-out by exp_sso (the member's logout view, a step of the logout chain, `FollowLogout`) removes the
+  `is_logged_in` cookie with the same parameters. The kernel's logout does it too from 6.0.15 on; older kernels left
+  it, and cached pages then counted the visitor as signed in.
+- Added: tests for the cookie options on a kernel without `eZSession::siteCookieOptions()`.
+
 ## 1.0.1 (2026-12-14)
 
 - Fixed: the year 2038. The eleven time columns of the `expsso_*` tables (`expires`, `used`, `window_start`, `epoch`,
