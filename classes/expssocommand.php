@@ -2,7 +2,7 @@
 /**
  * The console commands of exp_sso (./console ext:exp_sso:<name>, or php extension/exp_sso/bin/php/<name>.php):
  *
- *   schema         --check | --install | --print=<engine> | --write-files
+ *   schema         --check | --install | --upgrade | --print=<engine> | --write-files
  *   key            list | generate --kid=<kid> (--file=<path> | --secret=<name>) | check
  *   hive           list | add <host> --url=<url> --kid=<kid> | remove <host> | enable <host> | disable <host>
  *                  | test <host> | push <login|remote id|all> | deliver [--hive=<host>] | retry [--hive=<host>]
@@ -20,7 +20,7 @@
 class expSsoCommand
 {
     const COMMANDS = array(
-        'schema' => array( 'The tables of exp_sso: --check, --install (idempotent), --print=<engine>, --write-files.', '[check][install][print:][write-files]' ),
+        'schema' => array( 'The tables of exp_sso: --check, --install (idempotent), --upgrade (64-bit time columns of 1.0.0 tables), --print=<engine>, --write-files.', '[check][install][upgrade][print:][write-files]' ),
         'key' => array( 'Keys: list | check | generate --kid=<kid> (--file=<path> | --secret=<name>).', '[kid:][file:][secret:]' ),
         'hive' => array( 'Hives: list | add <host> --url=<url> --kid=<kid> | remove|enable|disable|test <host> | push <login|remote id|all> | deliver | retry.', '[url:][kid:][hive:][limit:]' ),
         'session-check' => array( 'Mode A: compares the [Session] settings of the siteaccesses --list=a,b,c (default: the current one).', '[list:]' ),
@@ -57,6 +57,13 @@ class expSsoCommand
         $this->options = $this->script->getOptions( $spec, '', array() );
         $this->script->initialize();
         $this->args = isset( $this->options['arguments'] ) ? array_values( $this->options['arguments'] ) : array();
+        if ( PHP_INT_SIZE < 8 )
+        {
+            // times after 2038-01-19 do not fit a 32-bit integer: tokens, rate windows and sign-out epochs would break
+            $this->cli->error( 'FAIL exp_sso needs a 64-bit PHP (PHP_INT_SIZE is ' . PHP_INT_SIZE . ')' );
+            $this->script->shutdown( 1 );
+            return 1;
+        }
         if ( $name !== 'schema' && $name !== 'session-check' && $name !== 'key' && !expSsoSchema::installed() )
         {
             $this->cli->error( 'FAIL the tables of exp_sso are missing in this database: run ./console ext:exp_sso:schema --install' );
@@ -129,12 +136,27 @@ class expSsoCommand
                 $this->cli->error( "error $error" );
             $missing = expSsoSchema::missingTables();
         }
+        if ( $this->opt( 'install' ) || $this->opt( 'upgrade' ) )
+        {
+            list( $widened, $errors ) = expSsoSchema::upgrade();
+            foreach ( $widened as $column )
+                $this->out( "widened $column to 64 bits" );
+            foreach ( $errors as $error )
+                $this->cli->error( "error $error" );
+        }
         if ( $missing )
         {
             $this->out( 'FAIL missing: ' . implode( ', ', $missing ) );
             return 1;
         }
-        $this->out( 'PASS every table of exp_sso exists: ' . implode( ', ', expSsoSchema::tables() ) );
+        $narrow = expSsoSchema::narrowTimeColumns();
+        if ( $narrow )
+        {
+            $this->out( 'FAIL 32-bit time columns (a 1.0.0 table; dates after 2038-01-19 do not fit): ' . implode( ', ', $narrow ) );
+            $this->out( '  run ./console ext:exp_sso:schema --upgrade' );
+            return 1;
+        }
+        $this->out( 'PASS every table of exp_sso exists with 64-bit time columns: ' . implode( ', ', expSsoSchema::tables() ) );
         return 0;
     }
 

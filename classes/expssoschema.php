@@ -11,10 +11,27 @@
 
 class expSsoSchema
 {
+    /**
+     * The columns that hold a point in time (unix seconds). They are 64-bit (bigint) since 1.0.1: a signed 32-bit
+     * column ends at 2038-01-19 03:14:07 UTC, and a token or sign-out epoch after it cannot be stored. Tables created
+     * by 1.0.0 are widened by ./console ext:exp_sso:schema --upgrade or sql/<engine>/upgrade-1.0.1.sql.
+     */
+    const TIME_COLUMNS = array(
+        'expsso_nonce' => array( 'expires', 'used' ),
+        'expsso_rate' => array( 'window_start' ),
+        'expsso_logout' => array( 'epoch' ),
+        'expsso_hive' => array( 'created', 'last_ok' ),
+        'expsso_outbox' => array( 'created', 'next_try', 'sent' ),
+        'expsso_inbox' => array( 'received' ),
+        'expsso_userstate' => array( 'updated' ),
+    );
+
     /** @return array generic schema (without _info) */
     public static function definition()
     {
         $int = array( 'length' => 11, 'type' => 'int', 'not_null' => '1', 'default' => 0 );
+        // a point in time (unix seconds): 64 bits, so that it holds dates after 2038-01-19 (see TIME_COLUMNS)
+        $time = array( 'length' => 20, 'type' => 'bigint', 'not_null' => '1', 'default' => 0 );
         $varchar = function ( $length )
         {
             return array( 'length' => $length, 'type' => 'varchar', 'not_null' => '1', 'default' => '' );
@@ -39,10 +56,10 @@ class expSsoSchema
                 'name' => 'expsso_nonce',
                 'fields' => array(
                     'audience' => $varchar( 255 ),
-                    'expires' => $int,
+                    'expires' => $time,
                     'jti' => $varchar( 64 ),
                     'kind' => $varchar( 16 ),
-                    'used' => $int,
+                    'used' => $time,
                 ),
                 'indexes' => array(
                     'PRIMARY' => $primary( 'jti' ),
@@ -55,7 +72,7 @@ class expSsoSchema
                 'fields' => array(
                     'bucket' => $varchar( 64 ),
                     'hits' => $int,
-                    'window_start' => $int,
+                    'window_start' => $time,
                 ),
                 'indexes' => array(
                     'PRIMARY' => $primary( 'bucket' ),
@@ -65,7 +82,7 @@ class expSsoSchema
             'expsso_logout' => array(
                 'name' => 'expsso_logout',
                 'fields' => array(
-                    'epoch' => $int,
+                    'epoch' => $time,
                     'user_key' => $varchar( 150 ),
                 ),
                 'indexes' => array(
@@ -76,13 +93,13 @@ class expSsoSchema
             'expsso_hive' => array(
                 'name' => 'expsso_hive',
                 'fields' => array(
-                    'created' => $int,
+                    'created' => $time,
                     'enabled' => $int,
                     'host' => $varchar( 255 ),
                     'id' => $auto,
                     'kid' => $varchar( 32 ),
                     'last_error' => $varchar( 255 ),
-                    'last_ok' => $int,
+                    'last_ok' => $time,
                     'url' => $varchar( 512 ),
                 ),
                 'indexes' => array(
@@ -95,15 +112,15 @@ class expSsoSchema
                 'name' => 'expsso_outbox',
                 'fields' => array(
                     'attempts' => $int,
-                    'created' => $int,
+                    'created' => $time,
                     'event' => $varchar( 32 ),
                     'event_id' => $varchar( 64 ),
                     'hive_id' => $int,
                     'id' => $auto,
                     'last_error' => $varchar( 255 ),
-                    'next_try' => $int,
+                    'next_try' => $time,
                     'payload' => $text,
-                    'sent' => $int,
+                    'sent' => $time,
                     'state' => $int,
                     'user_id' => $int,
                 ),
@@ -119,7 +136,7 @@ class expSsoSchema
                 'fields' => array(
                     'event' => $varchar( 32 ),
                     'event_id' => $varchar( 64 ),
-                    'received' => $int,
+                    'received' => $time,
                     'remote_id' => $varchar( 100 ),
                     'sender' => $varchar( 255 ),
                 ),
@@ -133,7 +150,7 @@ class expSsoSchema
                 'name' => 'expsso_userstate',
                 'fields' => array(
                     'fingerprint' => $varchar( 64 ),
-                    'updated' => $int,
+                    'updated' => $time,
                     'user_id' => $int,
                 ),
                 'indexes' => array(
@@ -202,10 +219,29 @@ class expSsoSchema
                 if ( !preg_match( '/^(BEGIN\b|CREATE OR REPLACE TRIGGER\b)/i', $statement ) )
                     $statement = rtrim( $statement, ';' );
                 if ( $statement !== '' )
-                    $out[] = $statement;
+                    $out[] = self::timeColumnTypes( $engine, $table, $statement );
             }
         }
         return $out;
+    }
+
+    /**
+     * The 64-bit type of the time columns in a CREATE TABLE statement where the kernel's handler writes another name:
+     * Oracle NUMBER(19) (the handler turns bigint into INTEGER, which is NUMBER(38)), SQLite INTEGER (bigint(20) has
+     * the same integer affinity; INTEGER is SQLite's own name for it).
+     */
+    protected static function timeColumnTypes( $engine, $table, $statement )
+    {
+        if ( !isset( self::TIME_COLUMNS[$table] ) || !preg_match( '/^CREATE TABLE\b/i', $statement ) )
+            return $statement;
+        foreach ( self::TIME_COLUMNS[$table] as $column )
+        {
+            if ( $engine === 'oracle' )
+                $statement = preg_replace( '/^(\s*' . $column . ') INTEGER\b/m', '$1 NUMBER(19)', $statement );
+            else if ( $engine === 'sqlite' )
+                $statement = preg_replace( '/^(\s*' . $column . ') bigint\(20\)/m', '$1 INTEGER', $statement );
+        }
+        return $statement;
     }
 
     /** @return string the engine of a connection: mysql, postgresql, sqlite, oracle or the driver's name */
@@ -262,6 +298,108 @@ class expSsoSchema
         if ( $installed === null )
             $installed = !self::missingTables();
         return $installed;
+    }
+
+    /**
+     * The statements that widen the time columns of tables created before 1.0.1 to 64 bits. Empty for SQLite (an
+     * INTEGER column stores up to 64 bits whatever width it was declared with) and Oracle (INTEGER is NUMBER(38)):
+     * their 1.0.0 tables hold dates after 2038 as they are.
+     *
+     * @return string[]
+     */
+    public static function upgradeStatements( $engine, array $tables = array() )
+    {
+        $out = array();
+        foreach ( self::TIME_COLUMNS as $table => $columns )
+        {
+            if ( $tables && !in_array( $table, $tables, true ) )
+                continue;
+            $parts = array();
+            foreach ( $columns as $column )
+            {
+                if ( $engine === 'mysql' )
+                    $parts[] = "MODIFY $column bigint(20) NOT NULL DEFAULT '0'";
+                else if ( $engine === 'postgresql' )
+                    $parts[] = "ALTER COLUMN $column TYPE bigint";
+            }
+            if ( $parts )
+                $out[] = "ALTER TABLE $table " . implode( ', ', $parts );
+        }
+        return $out;
+    }
+
+    /** @return string[] "table.column" of the time columns that hold less than 64 bits in this database */
+    public static function narrowTimeColumns( $db = null )
+    {
+        $db = $db ?: eZDB::instance();
+        switch ( self::engineOf( $db ) )
+        {
+            case 'mysql':
+                $sql = "SELECT table_name AS t, column_name AS c, data_type AS d FROM information_schema.columns"
+                     . " WHERE table_schema = DATABASE() AND table_name LIKE 'expsso%'";
+                $wide = function ( $row ) { return strtolower( $row['d'] ) === 'bigint'; };
+                break;
+            case 'postgresql':
+                // the catalogue itself (pg_class, pg_attribute): never answered from the kernel's query cache, so the
+                // check after an ALTER TABLE sees the new type
+                $sql = "SELECT c.relname AS t, a.attname AS c, format_type( a.atttypid, a.atttypmod ) AS d"
+                     . " FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid"
+                     . " WHERE c.relkind = 'r' AND c.relname LIKE 'expsso%' AND a.attnum > 0 AND NOT a.attisdropped"
+                     . " AND pg_table_is_visible( c.oid )";
+                $wide = function ( $row ) { return strtolower( $row['d'] ) === 'bigint'; };
+                break;
+            case 'oracle':
+                $sql = "SELECT LOWER(table_name) AS t, LOWER(column_name) AS c, data_precision AS d FROM user_tab_columns"
+                     . " WHERE table_name LIKE 'EXPSSO%'";
+                $wide = function ( $row ) { return $row['d'] === null || $row['d'] === '' || (int)$row['d'] >= 19; };
+                break;
+            default:
+                // SQLite and the rest: an integer column stores 64 bits
+                return array();
+        }
+        $found = array();
+        foreach ( (array)$db->arrayQuery( $sql ) as $row )
+        {
+            $row = array_change_key_case( $row, CASE_LOWER );
+            $found[strtolower( $row['t'] ) . '.' . strtolower( $row['c'] )] = $wide( $row );
+        }
+        $narrow = array();
+        foreach ( self::TIME_COLUMNS as $table => $columns )
+        {
+            foreach ( $columns as $column )
+            {
+                if ( isset( $found["$table.$column"] ) && !$found["$table.$column"] )
+                    $narrow[] = "$table.$column";
+            }
+        }
+        return $narrow;
+    }
+
+    /**
+     * Widens the time columns of tables created before 1.0.1 to 64 bits (idempotent: a table whose columns are
+     * already 64-bit is left alone).
+     *
+     * @return array( string[] widened "table.column", string[] errors )
+     */
+    public static function upgrade( $db = null )
+    {
+        $db = $db ?: eZDB::instance();
+        $narrow = self::narrowTimeColumns( $db );
+        if ( !$narrow )
+            return array( array(), array() );
+        $tables = array_values( array_unique( array_map( function ( $name ) { return strtok( $name, '.' ); }, $narrow ) ) );
+        $engine = self::engineOf( $db );
+        $statements = self::upgradeStatements( $engine, $tables );
+        if ( !$statements )
+            return array( array(), array( "$engine: no upgrade statements for this engine: see sql/<engine>/upgrade-1.0.1.sql" ) );
+        $errors = array();
+        foreach ( $statements as $statement )
+        {
+            if ( $db->query( $statement ) === false )
+                $errors[] = $engine . ': ' . substr( $statement, 0, 100 );
+        }
+        $remaining = self::narrowTimeColumns( $db );
+        return array( array_values( array_diff( $narrow, $remaining ) ), $errors );
     }
 
     /**

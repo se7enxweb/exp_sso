@@ -15,6 +15,7 @@ set_error_handler( function ( $no, $message, $file, $line )
     throw new ErrorException( $message, 0, $no, $file, $line );
 } );
 require __DIR__ . '/../classes/expssotoken.php';
+require __DIR__ . '/../classes/expssoschema.php';
 
 $passed = 0;
 $failed = 0;
@@ -115,6 +116,68 @@ check( 'other sender refused', !expSsoToken::verifyRequest( $sig, 'POST', '/exps
 check( 'old request refused', !expSsoToken::verifyRequest( $sig, 'POST', '/expsso/hive', $now, $body, $key, 'login.example.com', $now + 31, 30 ) );
 check( 'other key refused', !expSsoToken::verifyRequest( $sig, 'POST', '/expsso/hive', $now, $body, $other, 'login.example.com', $now, 30 ) );
 check( 'malformed signature refused', !expSsoToken::verifyRequest( 'x', 'POST', '/expsso/hive', $now, $body, $key, 'login.example.com', $now, 30 ) );
+
+// year 2038: times past 2^31 - 1 (2038-01-19 03:14:07 UTC) work in tokens, request signatures and the tables
+check( 'PHP is 64-bit (exp_sso refuses a 32-bit PHP)', PHP_INT_SIZE >= 8 );
+foreach ( array( '2038' => 2147483647 + 1000, '2100' => 4102444800 ) as $year => $later )
+{
+    $late = expSsoToken::decode( expSsoToken::encode( array( 'iat' => $later, 'exp' => $later + 60 ) + $claims, $key, 'k1' ), $lookup, $error );
+    check( "token after $year decodes with integer times", is_array( $late ) && is_int( $late['exp'] ) && $late['exp'] === $later + 60 );
+    check( "token after $year validates", $late && expSsoToken::validate( $late, $expect, $later + 5, 30, 300, $error ) );
+    check( "token after $year expires", $late && !expSsoToken::validate( $late, $expect, $later + 60 + 31, 30, 300, $error ) && $error === 'exp' );
+    $lateSig = expSsoToken::requestSignature( 'POST', '/expsso/hive', $later, $body, $key, 'login.example.com' );
+    check( "request signature after $year verifies", expSsoToken::verifyRequest( $lateSig, 'POST', '/expsso/hive', $later, $body, $key, 'login.example.com', $later + 10, 30 ) );
+}
+$definition = expSsoSchema::definition();
+$timeColumns = 0;
+foreach ( expSsoSchema::TIME_COLUMNS as $table => $columns )
+{
+    foreach ( $columns as $column )
+    {
+        ++$timeColumns;
+        check( "$table.$column is bigint", isset( $definition[$table]['fields'][$column] ) && $definition[$table]['fields'][$column]['type'] === 'bigint' );
+    }
+}
+check( 'every time column is listed', $timeColumns === 11 );
+foreach ( $definition as $table => $def )
+{
+    foreach ( $def['fields'] as $column => $field )
+    {
+        if ( $field['type'] === 'int' && !in_array( $column, array( 'enabled', 'hits', 'attempts', 'hive_id', 'state', 'user_id' ), true ) )
+            check( "$table.$column: an int column that is not a counter, flag or id", false );
+    }
+}
+include __DIR__ . '/../share/db_schema.dba';
+$shipped = isset( $schema ) ? $schema : array();
+unset( $shipped['_info'] );
+$expected = $definition;
+ksort( $expected );
+check( 'share/db_schema.dba matches the definition', $shipped === $expected );
+$patterns = array( 'mysql' => '%s bigint(20)', 'postgresql' => '%s bigint', 'sqlite' => '%s INTEGER ', 'oracle' => '%s NUMBER(19)' );
+foreach ( $patterns as $engine => $pattern )
+{
+    $sql = (string)file_get_contents( __DIR__ . "/../sql/$engine/schema.sql" );
+    $ok = true;
+    foreach ( expSsoSchema::TIME_COLUMNS as $table => $columns )
+    {
+        $create = preg_match( '/CREATE TABLE (?:IF NOT EXISTS )?' . $table . ' \((.*?)\n\)/s', $sql, $m ) ? $m[1] : '';
+        foreach ( $columns as $column )
+            $ok = $ok && strpos( $create, "\n  " . sprintf( $pattern, $column ) ) !== false;
+    }
+    check( "sql/$engine/schema.sql: 64-bit time columns", $ok );
+    check( "sql/$engine/upgrade-1.0.1.sql exists", is_file( __DIR__ . "/../sql/$engine/upgrade-1.0.1.sql" ) );
+}
+foreach ( array( 'mysql', 'postgresql' ) as $engine )
+{
+    $statements = implode( "\n", expSsoSchema::upgradeStatements( $engine ) );
+    $file = (string)file_get_contents( __DIR__ . "/../sql/$engine/upgrade-1.0.1.sql" );
+    $ok = true;
+    foreach ( expSsoSchema::TIME_COLUMNS as $table => $columns )
+        foreach ( $columns as $column )
+            $ok = $ok && preg_match( "/ALTER TABLE $table [^\n]*\b$column\b/", $statements ) && preg_match( "/ALTER TABLE $table [^\n]*\b$column\b/", $file );
+    check( "upgrade of $engine widens every time column (console and file)", $ok );
+}
+check( 'no upgrade statements for sqlite and oracle (already 64-bit)', !expSsoSchema::upgradeStatements( 'sqlite' ) && !expSsoSchema::upgradeStatements( 'oracle' ) );
 
 // helpers
 check( 'new key is 64 hex', preg_match( '/^[a-f0-9]{64}$/', expSsoToken::newKey() ) === 1 );

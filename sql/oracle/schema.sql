@@ -4,10 +4,10 @@
 
 CREATE TABLE expsso_nonce (
   audience VARCHAR2(255),
-  expires INTEGER DEFAULT 0 NOT NULL,
+  expires NUMBER(19) DEFAULT 0 NOT NULL,
   jti VARCHAR2(64),
   kind VARCHAR2(16),
-  used INTEGER DEFAULT 0 NOT NULL,
+  used NUMBER(19) DEFAULT 0 NOT NULL,
   PRIMARY KEY ( jti )
 );
 
@@ -16,12 +16,12 @@ CREATE INDEX expsso_nonce_used ON expsso_nonce ( used );
 CREATE TABLE expsso_rate (
   bucket VARCHAR2(64),
   hits INTEGER DEFAULT 0 NOT NULL,
-  window_start INTEGER DEFAULT 0 NOT NULL,
+  window_start NUMBER(19) DEFAULT 0 NOT NULL,
   PRIMARY KEY ( bucket )
 );
 
 CREATE TABLE expsso_logout (
-  epoch INTEGER DEFAULT 0 NOT NULL,
+  epoch NUMBER(19) DEFAULT 0 NOT NULL,
   user_key VARCHAR2(150),
   PRIMARY KEY ( user_key )
 );
@@ -34,13 +34,13 @@ END;
 /
 
 CREATE TABLE expsso_hive (
-  created INTEGER DEFAULT 0 NOT NULL,
+  created NUMBER(19) DEFAULT 0 NOT NULL,
   enabled INTEGER DEFAULT 0 NOT NULL,
   host VARCHAR2(255),
   id INTEGER NOT NULL,
   kid VARCHAR2(32),
   last_error VARCHAR2(255),
-  last_ok INTEGER DEFAULT 0 NOT NULL,
+  last_ok NUMBER(19) DEFAULT 0 NOT NULL,
   url VARCHAR2(512),
   PRIMARY KEY ( id )
 );
@@ -63,15 +63,15 @@ END;
 
 CREATE TABLE expsso_outbox (
   attempts INTEGER DEFAULT 0 NOT NULL,
-  created INTEGER DEFAULT 0 NOT NULL,
+  created NUMBER(19) DEFAULT 0 NOT NULL,
   event VARCHAR2(32),
   event_id VARCHAR2(64),
   hive_id INTEGER DEFAULT 0 NOT NULL,
   id INTEGER NOT NULL,
   last_error VARCHAR2(255),
-  next_try INTEGER DEFAULT 0 NOT NULL,
+  next_try NUMBER(19) DEFAULT 0 NOT NULL,
   payload CLOB,
-  sent INTEGER DEFAULT 0 NOT NULL,
+  sent NUMBER(19) DEFAULT 0 NOT NULL,
   state INTEGER DEFAULT 0 NOT NULL,
   user_id INTEGER DEFAULT 0 NOT NULL,
   PRIMARY KEY ( id )
@@ -91,7 +91,7 @@ CREATE UNIQUE INDEX expsso_outbox_event ON expsso_outbox ( hive_id, event_id );
 CREATE TABLE expsso_inbox (
   event VARCHAR2(32),
   event_id VARCHAR2(64),
-  received INTEGER DEFAULT 0 NOT NULL,
+  received NUMBER(19) DEFAULT 0 NOT NULL,
   remote_id VARCHAR2(100),
   sender VARCHAR2(255),
   PRIMARY KEY ( sender, event_id )
@@ -101,7 +101,7 @@ CREATE INDEX expsso_inbox_received ON expsso_inbox ( received );
 
 CREATE TABLE expsso_userstate (
   fingerprint VARCHAR2(64),
-  updated INTEGER DEFAULT 0 NOT NULL,
+  updated NUMBER(19) DEFAULT 0 NOT NULL,
   user_id INTEGER DEFAULT 0 NOT NULL,
   PRIMARY KEY ( user_id )
 );
