@@ -130,14 +130,19 @@ problem.
 All times in exp_sso are unix seconds. Two limits apply on **19 January 2038, 03:14:07 UTC**:
 
 1. **32-bit PHP** cannot represent later times as integers. The token check requires `iat` and `exp` to be integers,
-   so on a 32-bit PHP every token would be refused from that day. Run **64-bit PHP** (practically every server does).
+   so on a 32-bit PHP every token would be refused from that day. exp_sso therefore **requires a 64-bit PHP**: the
+   console commands refuse to run when `PHP_INT_SIZE` is below 8, and a 32-bit PHP is not supported.
 2. **The database columns** that hold times (`expires`, `used`, `window_start`, `epoch`, `created`, `last_ok`,
-   `next_try`, `sent`, `received`, `updated`) are 32-bit signed integers (`int(11)` on MySQL), like the kernel's own
-   time columns. They overflow on that date.
+   `next_try`, `sent`, `received`, `updated`) are **64-bit since 1.0.1**: `bigint(20)` on MySQL and MariaDB, `bigint`
+   on PostgreSQL, `NUMBER(19)` on Oracle, `INTEGER` on SQLite. In 1.0.0 they were 32-bit on MySQL and PostgreSQL
+   (`int(11)`, `integer`) and would have overflowed on that date; SQLite (an INTEGER column stores up to 8 bytes,
+   whatever its declared width) and Oracle (`INTEGER` is `NUMBER(38)`) held later times already.
 
-The plan: a release well before 2037 widens these columns to 64-bit integers, together with the kernel's own
-migration, and `./console ext:exp_sso:schema --install` gains the step that alters existing tables. The
-[yearly review](../MAINTAINERS.md#yearly-review) tracks it. Until then nothing needs to be done.
+Tables created by 1.0.0 are widened by `./console ext:exp_sso:schema --upgrade` (or `sql/<engine>/upgrade-1.0.1.sql`,
+see [UPGRADING.md](UPGRADING.md#101-2026-12-14)); `schema --check` fails while a 32-bit time column is left. The
+tests (`tests/run.php`) issue and check tokens and request signatures after 2038 and in 2100, and check every time
+column of the definition, `share/db_schema.dba` and the SQL files. The kernel's own time columns are the kernel's
+matter; exp_sso does not depend on them. The [yearly review](../MAINTAINERS.md#yearly-review) keeps an eye on it.
 
 ## Host names, domains and moves
 

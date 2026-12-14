@@ -6,9 +6,28 @@ All releases of exp_sso, newest first. Entries are grouped as Added, Updated, Re
 Deprecated when they apply). Version numbers and the support periods are explained in [RELEASES.md](RELEASES.md);
 upgrade steps per version are in [UPGRADING.md](UPGRADING.md#version-notes).
 
-## Unreleased
+## 1.0.1 (2026-12-14)
 
-- Updated: documentation for the whole life cycle: a documentation index, console reference, configuration reference
+- Fixed: the year 2038. The eleven time columns of the `expsso_*` tables (`expires`, `used`, `window_start`, `epoch`,
+  `created`, `last_ok`, `next_try`, `sent`, `received`, `updated`) are 64-bit: `bigint(20)` on MySQL and MariaDB,
+  `bigint` on PostgreSQL, `NUMBER(19)` on Oracle, `INTEGER` on SQLite. Before, MySQL and PostgreSQL stored them as
+  32-bit integers, which cannot hold a time after 2038-01-19 03:14:07 UTC.
+- Added: `./console ext:exp_sso:schema --upgrade` widens the time columns of tables created by 1.0.0 (only what is still
+  32-bit; safe to run again); `--install` does the same after creating missing tables, and `--check` fails while a
+  32-bit time column is left. The same change as SQL in `sql/<engine>/upgrade-1.0.1.sql` for MySQL, PostgreSQL,
+  SQLite and Oracle (SQLite and Oracle need no change: their 1.0.0 columns already hold 64-bit values).
+- Updated: `share/db_schema.dba` and `sql/<engine>/schema.sql` with the 64-bit columns.
+- Updated: the console commands refuse to run on a 32-bit PHP (`PHP_INT_SIZE` below 8); exp_sso needs a 64-bit PHP.
+- Added: tests for tokens and request signatures after 2038 and in 2100, for the 64-bit time columns of the schema
+  definition, `share/db_schema.dba`, every `sql/<engine>/schema.sql` and the upgrade statements.
+- Fixed: `share/request-shield/exp_sso.rules` works with every request-shield setup. On a site whose rules had no POST
+  allow list (no `exponential.rules`), its `allow POST **/expsso/hive` created one, and every other POST of the site
+  answered 405; and its example naming `EXP-STRICT` stopped `request-shield test` on a site without
+  `exponential.rules`. The file now has no `allow` line and no example that depends on other rule files.
+- Added: `share/request-shield/exp_sso-hive.rules`, the `allow POST **/expsso/hive` line on its own, for a member site
+  that receives hive events and whose rules allow POST only at some paths (`exponential.rules`' `EXP-POST` or lines of
+  its own). See [INSTALL.md](INSTALL.md#behind-request-shield).
+- Updated: documentation for the whole life cycle: a documentation index, console reference, configuration reference for the whole life cycle: a documentation index, console reference, configuration reference
   with ranges and examples, wire formats, upgrade and migration guide, versioning, release and deprecation policy,
   compatibility matrix, long-term notes (crypto agility, browsers and cookies, clocks, the year 2038), testing and CI,
   forking, end of life, glossary; security policy, contribution guide and maintainer handbook at the root.

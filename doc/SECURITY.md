@@ -64,19 +64,22 @@ in the database): `accept` 30/300, `check` 60/300, `issue` 60/300, `hive` 600/60
 429 page and an audit entry `access.expsso.ratelimit`.
 
 Sites with [exp_request_shield](https://github.com/se7enxweb/exp_request_shield) decide every request before the
-kernel starts; include [share/request-shield/exp_sso.rules](../share/request-shield/exp_sso.rules) after
-`exponential.rules` in the site's main rule file:
+kernel starts; include [share/request-shield/exp_sso.rules](../share/request-shield/exp_sso.rules) in the site's
+main rule file (after `exponential.rules` where the site has it), and on a hive whose rules allow POST only at some
+paths also [share/request-shield/exp_sso-hive.rules](../share/request-shield/exp_sso-hive.rules):
 
 ```
 include     exponential.rules
 include     /path/to/extension/exp_sso/share/request-shield/exp_sso.rules
+include     /path/to/extension/exp_sso/share/request-shield/exp_sso-hive.rules   # hives with a POST allow list only
 ```
 
-It lets the hive take POST from another server and exempts the hive and the profile endpoint from the browser check
-(the signature decides there), declares the views' query parameters (`query strict` refuses any other), and gives the
-module a budget of 120 requests a minute per visitor. Its examples pass `request-shield test` (169 of 169 together
-with `exponential.rules`). Without it, `query strict` answers the views with 404 and the browser check answers server
-to server calls with a challenge page.
+`exp_sso.rules` exempts the hive and the profile endpoint from the browser check and leaves the hive out of
+`post-origin` (the signature decides there), declares the views' query parameters (`query strict` refuses any other),
+and gives the module a budget of 120 requests a minute per visitor. It never limits methods for the rest of the site,
+so it is safe with and without `exponential.rules`. `exp_sso-hive.rules` adds the hive to the POST allow list. Which
+file goes where, and the test: [INSTALL.md](INSTALL.md#behind-request-shield). Without the rules, `query strict`
+answers the views with 404 and the browser check answers server to server calls with a challenge page.
 
 ## Audit
 

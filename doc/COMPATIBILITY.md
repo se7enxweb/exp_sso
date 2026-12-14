@@ -22,7 +22,8 @@ listed PHP version on every push. When a line reaches its end, this table says s
   version.
 - **Extensions:** `json`, `curl` (both required in `composer.json`), and `random_bytes()`/`hash_hmac()`/`hash_equals()`
   from the PHP core.
-- **64-bit PHP** is assumed for times after January 2038 (see [LONG-TERM.md](LONG-TERM.md#time-and-the-year-2038)).
+- **64-bit PHP is required** (times after January 2038; see [LONG-TERM.md](LONG-TERM.md#time-and-the-year-2038)). A
+  32-bit PHP is not supported: the console commands refuse to run there, and tokens would be refused from 2038.
 - **Tested:** the CI lints every PHP file and runs `tests/run.php` on each version from 7.4 to 8.5. Before 1.0.0 the
   unit tests also ran on PHP 7.4, 8.0 and 8.5 by hand, and the end-to-end proof on PHP 8.5 ([TESTING.md](TESTING.md)).
   PHP 8.6.0: every file lints and `tests/run.php` passes (checked by hand in December 2026); it joins the CI when the
@@ -89,7 +90,7 @@ here says which ones were actually tested.
 | `hash_hmac()`, `hash_equals()` | the signatures; must stay constant-time |
 | `setcookie()` options array | the check cookie (`expsso_checked`) |
 | curl extension | hive delivery and profile pulls (`expssohttp.php`) |
-| integer size | 64-bit integers for times after 2038 |
+| integer size | 64-bit PHP required; the time columns of the tables are 64-bit since 1.0.1 |
 
 ## Dropping an old PHP or kernel version
 

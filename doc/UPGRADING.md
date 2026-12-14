@@ -127,6 +127,29 @@ and what was deprecated.
 - Deprecated:
 -->
 
+### 1.0.1 (2026-12-14)
+
+- Required steps: widen the time columns of the `expsso_*` tables to 64 bits (year 2038), on every installation that
+  has them, after the code update:
+  ```bash
+  ./console ext:exp_sso:schema --upgrade      # only what is still 32-bit; safe to run again
+  ./console ext:exp_sso:schema --check        # PASS ... with 64-bit time columns
+  ```
+  Or run the SQL of your engine yourself: `sql/mysql/upgrade-1.0.1.sql` (MySQL, MariaDB),
+  `sql/postgresql/upgrade-1.0.1.sql`. SQLite and Oracle need no change (`sql/sqlite/upgrade-1.0.1.sql` and
+  `sql/oracle/upgrade-1.0.1.sql` say why and show how to see it); `--upgrade` reports PASS there without changing
+  anything. On MySQL the `ALTER TABLE` rewrites each table; the tables are small (nonces and rate counters are
+  cleaned up by the cron part), so it takes moments. Data is kept.
+- Required steps, with request-shield: if the site's main rule file includes the shipped
+  `share/request-shield/exp_sso.rules` and the site **receives hive events** and **allows POST only at some paths**
+  (it includes `exponential.rules`, or has `allow POST` lines of its own), add
+  `include .../share/request-shield/exp_sso-hive.rules` after it: the hive's `allow POST` line moved there. Without it
+  the hive answers 405. A site that had adapted a copy of the 1.0.0 file because of the 405 problem can include the
+  shipped file again. Run `request-shield test <main rule file>` afterwards ([INSTALL.md](INSTALL.md#behind-request-shield)).
+- Requirement: a 64-bit PHP (the console commands stop on a 32-bit PHP).
+- Order of upgrade between sites: any; 1.0.0 and 1.0.1 work together.
+- Deprecated: nothing.
+
 ### 1.0.0 (2026-12-13)
 
 First release; nothing to migrate. Install as in [INSTALL.md](INSTALL.md).

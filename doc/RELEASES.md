@@ -11,7 +11,7 @@ exp_sso uses `MAJOR.MINOR.PATCH` (tags `v1.0.0`, `v1.0.1`, ...), in the spirit o
 
 | Part | Raised for | Upgrade effort |
 |---|---|---|
-| **PATCH** (`1.0.0` → `1.0.1`) | bug fixes, security fixes, documentation | none beyond installing; no setting, table or protocol change |
+| **PATCH** (`1.0.0` → `1.0.1`) | bug fixes, security fixes, documentation | none beyond installing; no setting or protocol change and no new table (a fix may widen a column, as 1.0.1 does for 2038: the version notes in UPGRADING.md name the step) |
 | **MINOR** (`1.0.x` → `1.1.0`) | new features, new settings (with defaults that keep the old behavior), new tables, new PHP or kernel versions, dropping a PHP version that is out of support, deprecations | read [UPGRADING.md](UPGRADING.md); run `schema --install` |
 | **MAJOR** (`1.x` → `2.0.0`) | removal of deprecated settings or behavior, a protocol format removed, a changed default that affects security or behavior | follow the major upgrade guide step by step |
 
@@ -29,7 +29,8 @@ Within one **major** line:
 - **Settings** keep their names and meanings. A new setting has a default that keeps the previous behavior.
 - **The protocol** between installations stays readable: a site running any `1.y` release accepts the tokens, requests
   and hive events of any other `1.y` release. Sites of a group can therefore be upgraded one at a time, in any order.
-- **Tables** only grow (new tables, new columns with defaults); `schema --install` adds what is missing.
+- **Tables** only grow (new tables, new columns with defaults, wider column types); `schema --install` adds what is
+  missing and widens what is narrower (1.0.1: the 64-bit time columns).
 - **Views and URLs** (`/expsso/login`, `issue`, `accept`, `check`, `logout`, `hive`, `profile`) keep their parameters.
 - **Console commands** keep their names and options; output lines starting with `PASS` and `FAIL` stay usable in
   scripts.

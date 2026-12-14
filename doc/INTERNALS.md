@@ -34,7 +34,9 @@ settings/                exp_sso.ini and the additions to site.ini, module.ini, 
 bin/php/                 schema, key, hive, session-check, token, cron (./console ext:exp_sso:<name>)
 cronjobs/expsso.php      the cron part
 share/db_schema.dba      the tables, generic; sql/<engine>/schema.sql generated from it
-share/request-shield/exp_sso.rules  rules for exp_request_shield, with examples
+sql/<engine>/upgrade-1.0.1.sql  64-bit time columns for tables created by 1.0.0
+share/request-shield/exp_sso.rules  rules for exp_request_shield, with examples (every site)
+share/request-shield/exp_sso-hive.rules  the hive POST line, for hives whose rules have a POST allow list
 tests/run.php            unit tests (no installation needed)
 ```
 

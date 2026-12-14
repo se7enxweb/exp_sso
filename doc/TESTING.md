@@ -50,15 +50,18 @@ afterwards.
 
 ## Request-shield rules
 
-`share/request-shield/exp_sso.rules` carries examples of requests that must pass or be refused. With
-`exp_request_shield` installed:
+`share/request-shield/exp_sso.rules` and `exp_sso-hive.rules` carry examples of requests that must pass or be refused.
+The examples of `exp_sso.rules` must hold in **every** setup, so none of them names a rule of another file or expects
+a POST outcome that depends on a POST allow list. With `exp_request_shield` installed:
 
 ```bash
-request-shield test /path/to/main.rules      # main.rules includes exponential.rules and exp_sso.rules
+request-shield test /path/to/main.rules
 ```
 
-At 1.0.0: 169 of 169 examples passed together with `exponential.rules`. Run it after changing a view's parameters or
-the rule file.
+Test at least these main files: `exponential.rules` + `exp_sso.rules` + `exp_sso-hive.rules`; `exponential.rules` +
+`exp_sso.rules` (the hive answers 405 by `EXP-POST`); `exp_sso.rules` alone with `expect POST /any/form answered`
+(no allow list is created). At 1.0.1 all passed, as did the main rule files of two production sites (one without
+`exponential.rules`, one with it and a hive). Run them after changing a view's parameters or a rule file.
 
 ## Other checks before a release
 
@@ -66,6 +69,7 @@ the rule file.
 find . -name '*.php' -not -path './vendor/*' -print0 | xargs -0 -n1 php -l     # on the oldest and newest PHP
 xmllint --noout extension.xml
 ./console ext:exp_sso:schema --install && ./console ext:exp_sso:schema --check   # on each database you can reach
+./console ext:exp_sso:schema --upgrade                                           # on tables of the previous release
 ```
 
 When the schema changes, regenerate the SQL files with `./console ext:exp_sso:schema --write-files` in an

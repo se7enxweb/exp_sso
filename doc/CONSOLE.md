@@ -24,8 +24,9 @@ The seven `expsso_*` tables.
 
 | Invocation | What it does |
 |---|---|
-| `schema` or `schema --check` | `PASS` when every table exists, else `FAIL missing: <tables>` |
-| `schema --install` | creates the missing tables with the kernel's schema handler of the database, then checks; safe to run any number of times |
+| `schema` or `schema --check` | `PASS` when every table exists with 64-bit time columns, else `FAIL missing: <tables>` or `FAIL 32-bit time columns: ...` |
+| `schema --install` | creates the missing tables with the kernel's schema handler of the database, widens 32-bit time columns (as `--upgrade`), then checks; safe to run any number of times |
+| `schema --upgrade` | widens the time columns of tables created by 1.0.0 to 64 bits (MySQL, PostgreSQL; SQLite and Oracle need no change), then checks; changes only what is still 32-bit |
 | `schema --print=<engine>` | prints the SQL for `mysql`, `postgresql`, `sqlite` or `oracle` without running it |
 | `schema --write-files` | for maintainers: rewrites `share/db_schema.dba` and `sql/<engine>/schema.sql` from the definition in `expSsoSchema` (engines whose schema handler the installation lacks are skipped) |
 

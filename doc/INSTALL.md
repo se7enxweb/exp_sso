@@ -130,9 +130,47 @@ Or cron: `* * * * * cd /var/www/login.example.com && php runcronjobs.php -q exps
   (`[MemberSettings] IssuerServerURL`, the hive's URL).
 - Behind a load balancer or a proxy, set `[GeneralSettings] PublicHost` to the name visitors use, and the kernel's
   proxy settings so the client address is right (rate limits and the audit use it).
-- With `exp_request_shield`: include [../share/request-shield/exp_sso.rules](../share/request-shield/exp_sso.rules) in
-  the site's main rule file (see [SECURITY.md](SECURITY.md#rate-limits-and-request-shield)); without it, the hive and
+- With `exp_request_shield`: see [Behind request-shield](#behind-request-shield) below; without the rules, the hive and
   the profile endpoint are answered with the shield's browser check and server to server calls fail.
+
+### Behind request-shield
+
+exp_sso ships two rule files for [exp_request_shield](https://github.com/se7enxweb/exp_request_shield):
+
+| File | Include it | What it does |
+|---|---|---|
+| [exp_sso.rules](../share/request-shield/exp_sso.rules) | on **every** site with exp_sso (login site, members, hives) | no browser check for the profile and hive endpoints, the hive left out of `post-origin`, the views' query parameters declared, a budget of 120 requests a minute per visitor for `/expsso/` |
+| [exp_sso-hive.rules](../share/request-shield/exp_sso-hive.rules) | **only** on a site that receives hive events **and** allows POST only at some paths | `allow POST **/expsso/hive` |
+
+`exp_sso.rules` is self-contained and safe in every setup: it has no `allow` line, so it never creates a POST allow
+list, and no example that depends on another rule file. It works with the shield's `exponential.rules` and without it.
+
+Whether a site "allows POST only at some paths": it does when its main rule file includes `exponential.rules`
+(the rule `EXP-POST`) or has `allow POST` lines of its own. Such a site refuses a POST anywhere else with 405, so a
+hive needs `exp_sso-hive.rules` there. A site without any `allow POST` line takes POST everywhere already: do **not**
+include `exp_sso-hive.rules` there, because its one `allow POST` line would create the list and every other form of
+the site would answer 405.
+
+In the site's main rule file (`settings/request-shield/request-shield.rules`), after `include exponential.rules`
+where the site has it. Either include the files from the extension (an absolute path; an include may not leave its
+folder with `..`) or copy them next to the main file:
+
+```
+include     exponential.rules                                                        # where the site uses it
+include     /path/to/the/installation/extension/exp_sso/share/request-shield/exp_sso.rules
+include     /path/to/the/installation/extension/exp_sso/share/request-shield/exp_sso-hive.rules   # hive + POST allow list only
+```
+
+Including from the extension keeps the rules current with every update of exp_sso; a copy has to be replaced by hand.
+Then test the whole set, as the site's user:
+
+```bash
+php extension/exp_request_shield/bin/request-shield test settings/request-shield/request-shield.rules
+```
+
+At 1.0.1 the files were tested this way with four setups: the shield's `exponential.rules` with and without
+`exp_sso-hive.rules`, a site with its own rules and no `exponential.rules` (no POST allow list: every other POST still
+answered), a site with `exponential.rules` that receives hive events, and `exp_sso.rules` alone.
 
 ## 7. Check
 
