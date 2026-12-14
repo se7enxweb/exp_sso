@@ -30,7 +30,7 @@ UserMatch=id
 UnknownUser=refuse
 ```
 
-The token carries the user's object id and the member signs in exactly that user. Proven in the sandbox (phase 3).
+The token carries the user's object id and the member signs in exactly that user. Proven in the [proof run](EXAMPLES.md#the-proof-run) (phase 3).
 
 ## (ii) Syndication over SOAP
 
@@ -88,7 +88,7 @@ UserClassIdentifiers[]=user
 Attributes[]
 Attributes[]=first_name
 Attributes[]=last_name
-# enabled: the member can check the user's password too (bcrypt/php_default/md5_user hashes travel; site-bound ones never)
+# enabled: the member can check the user's password too (bcrypt/php_default/md5_user/md5_password hashes are taken over; site-bound ones never)
 SendPasswordHash=disabled
 Reconcile=enabled
 ```
@@ -98,7 +98,7 @@ Register each hive (its URL can be an internal address):
 ```bash
 ./console ext:exp_sso:hive add forums.example.com --url=https://forums.example.com/expsso/hive --kid=k2026a
 ./console ext:exp_sso:hive test forums.example.com     # a signed ping
-./console ext:exp_sso:hive push all                     # queue every user once
+./console ext:exp_sso:hive push all                     # queue every user not sent yet (then only changes)
 ./console ext:exp_sso:cron                              # deliver now (the cron part does it every minute)
 ./console ext:exp_sso:hive list
 ```
@@ -123,7 +123,7 @@ ActingUserID=14
 
 ### The events
 
-`POST /expsso/hive`, signed (see [SECURITY.md](SECURITY.md#signed-server-to-server-requests)):
+`POST /expsso/hive`, signed (the exact format is in [INTERNALS.md](INTERNALS.md#hive-event)):
 
 ```json
 {
@@ -159,7 +159,7 @@ disabled in *user/setting*, a change by SQL or a script), on sign-out everywhere
 is stored once; delivered twice (a retry after a lost answer), the hive answers `duplicate` and applies nothing. Going
 back to an earlier state (disabled, then enabled again) is a new event.
 
-**Retries**: 2xx with `{"ok":true}` is delivered; 4xx (except 408 and 429) is a permanent refusal and the event is
+**Retries**: HTTP 200 with `{"ok":true}` is delivered; 4xx (except 408 and 429) is a permanent refusal and the event is
 given up at once; anything else is retried after `RetryBase * 2^(n-1)` seconds, at most `RetryMax`, up to
 `MaxAttempts`. A hive that does not answer is skipped for the rest of the run. `hive list` shows waiting, sent and
 given-up events per hive; `hive retry` requeues the given-up ones.
@@ -175,5 +175,5 @@ IssuerServerURL=https://login.internal.example.com     ; optional, else IssuerUR
 A valid token for a user the member does not know makes the member call `GET /expsso/profile?urid=<remote id>` on the
 login site (signed with the member's key; the login site answers only its `Members[]`, only for enabled users) and
 create the user from the profile before signing in. With `UnknownUser=create` the member creates the user from the
-token's claims alone (login and e-mail, no usable password). Proven in the sandbox (phase 1: `forums` had no users
+token's claims alone (login and e-mail, no usable password). Proven in the [proof run](EXAMPLES.md#the-proof-run) (phase 1: `forums` had no users
 and got them by pull).

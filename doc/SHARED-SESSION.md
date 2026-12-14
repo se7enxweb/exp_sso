@@ -89,7 +89,7 @@ shared session is reported as `FAIL`.
   the kernel's form tokens (`ezformtoken`).
 - **Secure** is not optional: a cookie for a whole domain sent over plain http once is a session handed to anyone on
   the network. Serve every subdomain over https, and consider HSTS with `includeSubDomains`.
-- **One sign-out ends all**: logging out on any site ends the one session (proven in the sandbox run).
+- **One sign-out ends all**: logging out on any site ends the one session (proven in the [proof run](EXAMPLES.md#the-proof-run)).
 - **2FA**: the second step is asked by the web sign-in form of whichever site the visitor signs in on; afterwards the
   session is shared. Keep the 2FA settings the same on all sites, or sign in only on the login site.
 

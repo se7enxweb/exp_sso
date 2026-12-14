@@ -89,7 +89,7 @@ ones that break; exp_sso was designed to avoid them.
 | Browser change | Possible effect | Mitigation |
 |---|---|---|
 | `SameSite` defaults becoming stricter | a cookie with `SameSite=Strict` is not sent on the first navigation from another site | keep session cookies at `Lax` (the kernel default); the flows are top-level navigations |
-| bounce tracking protection (browsers clearing state of sites that only redirect) | a login site visited only through redirects might be classed as a tracker and its cookies cleared | users sign in interactively on the login site, which counts as a real visit; keep the login site a real site with its own pages; with `AutoCheck`, a visitor never signed in there passes through without state being stored |
+| bounce tracking protection (browsers clearing state of sites that are only ever passed through in redirects) | a login site visited only through redirects might be classed as a tracker and its cookies cleared | users sign in interactively on the login site, which counts as a real visit; keep the login site a real site with its own pages, and prefer the main site as login site where possible |
 | limits on redirect chains | sign-out everywhere through dozens of members could hit a limit | `LogoutChain=disabled` with many members, and rely on hive `user.logout` plus `FollowLogout` |
 | link decoration or query stripping of known tracking parameters | the token in the URL (`/expsso/accept/<token>`) is a path segment, not a query parameter; `?expsso_token=` would be affected | use the path form (the default) |
 | private browsing, cookie-less browsers | no session at all | sign-in works per session as for any site |
@@ -171,11 +171,11 @@ exp_sso stores no token, key or password in the database. What it stores, and fo
 | used token nonces (with audience and expiry) | `expsso_nonce` | `NonceRetentionDays` (default 2), never less than a token can live |
 | rate limit counters (client address in a hashed bucket) | `expsso_rate` | one day |
 | sign-out time per user | `expsso_logout` | until replaced |
-| hive events (with the user profile sent) | `expsso_outbox` | delivered events `EventRetentionDays` (default 30) |
+| hive events (with the user profile sent) | `expsso_outbox` | delivered events `EventRetentionDays` (default 30); waiting and given-up events until they are delivered, or the hive is removed |
 | received event ids and remote ids | `expsso_inbox` | `EventRetentionDays` |
 | fingerprint of what was sent per user | `expsso_userstate` | until replaced |
 
 The outbox holds user profiles (login, e-mail, the listed attributes, optionally the password hash) until delivered and
-pruned; include it in your data protection records and keep `EventRetentionDays` as short as your operations allow.
+pruned, and given-up events stay until you retry them (`hive retry`) or remove the hive; check `hive list` for them, include it in your data protection records and keep `EventRetentionDays` as short as your operations allow.
 The log file `var/log/exp_sso.log` holds user ids, hosts and client addresses: rotate it with the rest of the
 installation's logs.

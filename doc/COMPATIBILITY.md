@@ -8,7 +8,7 @@ every change of the matrix is a deliberate, documented decision.
 
 | exp_sso | Released | Exponential | PHP | Databases | Status |
 |---|---|---|---|---|---|
-| 1.0.x | 2026-12-13 | 6.x; 6.0.15 or later recommended | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 (8.6 lint-ready) | MySQL/MariaDB, PostgreSQL, SQLite, Oracle | supported |
+| 1.0.x | 2026-12-13 | 6.x; 6.0.15 or later recommended | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 in CI; 8.6 checked by hand | MySQL/MariaDB, PostgreSQL, SQLite, Oracle | supported |
 
 "Supported" means: bugs are fixed, security issues are fixed ([SECURITY.md](../SECURITY.md)), and the CI checks every
 listed PHP version on every push. When a line reaches its end, this table says so and gives the date.
@@ -21,8 +21,10 @@ listed PHP version on every push. When a line reaches its end, this table says s
 - **Extensions:** `json`, `curl` (both required in `composer.json`), and `random_bytes()`/`hash_hmac()`/`hash_equals()`
   from the PHP core.
 - **64-bit PHP** is assumed for times after January 2038 (see [LONG-TERM.md](LONG-TERM.md#time-and-the-year-2038)).
-- **Tested:** the CI lints every PHP file and runs `tests/run.php` on each version from 7.4 to 8.5. The end-to-end proof
-  before 1.0.0 ran on PHP 7.4, 8.0 and 8.5 ([TESTING.md](TESTING.md)).
+- **Tested:** the CI lints every PHP file and runs `tests/run.php` on each version from 7.4 to 8.5. Before 1.0.0 the
+  unit tests also ran on PHP 7.4, 8.0 and 8.5 by hand, and the end-to-end proof on PHP 8.5 ([TESTING.md](TESTING.md)).
+  PHP 8.6.0: every file lints and `tests/run.php` passes (checked by hand in December 2026); it joins the CI when the
+  shared workflow adds it.
 
 ### Exponential
 

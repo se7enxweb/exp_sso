@@ -84,7 +84,7 @@ partner's user accounts in step. [doc/MODES.md](doc/MODES.md) compares them in d
 
 | exp_sso | Exponential | PHP | Databases | Status |
 |---|---|---|---|---|
-| 1.0.x | 6.x (6.0.15 or later recommended) | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 (written to run unchanged on 8.6) | MySQL/MariaDB, PostgreSQL, SQLite, Oracle | supported |
+| 1.0.x | 6.x (6.0.15 or later recommended) | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 in CI; 8.6 checked by hand (lint and unit tests pass on 8.6.0) | MySQL/MariaDB, PostgreSQL, SQLite, Oracle | supported |
 
 Extensions `json` and `curl` are required. On a kernel older than 6.0.15 the extension falls back to key files, its
 own log file and the session handler instead of `expSecrets`, `expAudit` and the session tracker. The full matrix, and

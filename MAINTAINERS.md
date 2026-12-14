@@ -73,7 +73,7 @@ re-cut. Every check comes **before** the tag.
    php -l ezinfo.php && xmllint --noout extension.xml
    grep -n "Version\|VERSION" ezinfo.php; grep -n "<version>" extension.xml
    php tests/run.php                            # PASS, on the oldest and the newest supported PHP
-   ./console ext:exp_sso:schema --print=mysql   # matches sql/mysql/schema.sql when the schema changed
+   ./console ext:exp_sso:schema --print=mysql   # same statements as sql/mysql/schema.sql (schema changes only)
    ```
    For a release that changes the views, hives or user handling: the end-to-end proof
    ([doc/TESTING.md](doc/TESTING.md#the-end-to-end-proof)) on three throwaway installations.

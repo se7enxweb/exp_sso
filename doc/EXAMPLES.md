@@ -302,7 +302,7 @@ on the login site with the kernel's content API. The sites were removed afterwar
 All three sites on one database, one session store, `CookieDomain=.example.test`, the same site secret; exp_sso's
 flows switched off.
 
-- `session-check`: one cookie name, domain and store; the only finding was `CookieSecure=false` (the sandbox ran on
+- `session-check`: one cookie name, domain and store; the only finding was `CookieSecure=false` (the test installations ran on
   http); the three installations showed the same site secret fingerprint
 - one session cookie for `.example.test`, HttpOnly, SameSite=Lax
 - signed in on the login site, then signed in on `forums.example.test` and `example.test` without any token
