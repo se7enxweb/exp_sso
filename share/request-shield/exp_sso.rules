@@ -1,0 +1,27 @@
+# exp_sso: the single sign-on views of exp_sso behind request-shield (exp_request_shield).
+# Include it after exponential.rules in the site's main rule file:
+#   include     exp_sso.rules
+#
+# - The hive endpoint takes POST from the login site's server, which never passes a browser check.
+# - The profile endpoint is asked by the member sites' servers (signed GET): no browser check either.
+# - accept, check, issue, login and logout are reached by redirects between the sites: page views of a browser.
+# - The query parameters of the views are declared (query strict refuses any other).
+# - Every view of the module counts in a budget of its own, before the kernel starts; exp_sso keeps its own
+#   per-view limits in exp_sso.ini [SecuritySettings] RateLimit[] as well.
+[EXPSSO-HIVE-POST]   allow POST **/expsso/hive
+[EXPSSO-HIVE-ORIGIN] post-origin except **/expsso/hive
+[EXPSSO-NOCHECK]     challenge-exempt **/expsso/hive **/expsso/profile
+[EXPSSO-TOKEN-Q]     query expsso_token /[A-Za-z0-9_.-]{1,4096}/                   # a token handed to any page (eZExpSsoSSOHandler)
+match regex (?i)/expsso/ {
+  [EXPSSO-BUDGET]    limit expsso 120/min                                         # every sign-in step together, per visitor
+  [EXPSSO-Q]         query r text   aud text   silent /1/   urid text   s /[A-Za-z0-9_-]{43}/   # return path, member host, silent check, remote id, chain signature
+  expect GET /expsso/profile?urid=494790e2b97544a41bbb623e516b5adc            answered
+  expect GET /expsso/accept/eyJ2IjoxfQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA?r=%2Fforum with pass   answered
+  expect GET /expsso/issue?aud=forums.example.com&r=%2F&silent=1 with pass     answered
+  expect GET /expsso/logout/step/1?r=%2F&s=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA with pass   answered
+  expect GET /expsso/check?r=%2F&debug=1 with pass                           404 by EXP-STRICT
+  expect GET /expsso/check?r=%2F  times 121 with pass                        429 by EXPSSO-BUDGET   # past 120 a minute: refused
+}
+expect POST /expsso/hive                            answered
+expect POST /expsso/hive header Origin:https://evil.example   answered     # server to server: no Origin rule here, the signature decides
+expect GET /forum/topic/1?expsso_token=eyJ2IjoxfQ.abc with pass   answered

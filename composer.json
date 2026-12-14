@@ -1,0 +1,43 @@
+{
+    "name": "se7enxweb/exp_sso",
+    "description": "Exponential Single Sign-On: sign in once on a login site and be signed in on every site of the group. Shared sessions on one parent domain, signed single-use token handoff across domains, silent sign-in, sign-out everywhere, and user accounts kept in step (shared tables, syndication or signed hive events).",
+    "type": "exponential-extension",
+    "keywords": [
+        "Exponential",
+        "extension",
+        "single sign-on",
+        "sso",
+        "login",
+        "multi-site",
+        "security",
+        "users"
+    ],
+    "homepage": "https://github.com/se7enxweb/exp_sso",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "7x",
+            "homepage": "https://se7enx.com"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/se7enxweb/exp_sso/issues",
+        "source": "https://github.com/se7enxweb/exp_sso",
+        "docs": "https://github.com/se7enxweb/exp_sso/tree/main/doc"
+    },
+    "require": {
+        "php": ">=7.4",
+        "ext-json": "*",
+        "ext-curl": "*",
+        "se7enxweb/exponential-legacy-installer": "^2.2.6"
+    },
+    "suggest": {
+        "se7enxweb/exp_request_shield": "Rate budgets for the sign-in views before the kernel starts",
+        "se7enxweb/syndication": "Keep user accounts in step over SOAP instead of hive events"
+    },
+    "extra": {
+        "exponential": { "status": "supported" },
+        "exponential-extension-name": "exp_sso",
+        "ezpublish-legacy-extension-name": "exp_sso"
+    }
+}
