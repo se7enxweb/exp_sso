@@ -1,5 +1,7 @@
 # Configuration reference: exp_sso.ini
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Every setting of exp_sso, with its default, the values it accepts, and an example. The defaults live in
 `extension/exp_sso/settings/exp_sso.ini.append.php`, where each one is also commented. **Never edit that file**: put
 your values in `settings/override/exp_sso.ini.append.php`, or in a siteaccess's `exp_sso.ini.append.php` when one

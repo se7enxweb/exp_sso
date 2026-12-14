@@ -1,5 +1,7 @@
 # Mode A: one session for every site of a parent domain
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 When all sites live under one parent domain (`example.com`, `login.example.com`, `forums.example.com`) and read the
 same user table, they can simply share the session. The visitor signs in on any of them, and the browser sends the
 same session cookie to all of them. This is kernel configuration only; exp_sso adds a command that checks it.

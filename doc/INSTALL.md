@@ -1,5 +1,7 @@
 # Installing exp_sso
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Install the extension on **every** installation of the group: the login site and each member site. A site that only
 uses mode A (shared session) does not need it, but its `session-check` command is the easiest way to verify the
 settings.

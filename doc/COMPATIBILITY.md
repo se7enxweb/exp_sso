@@ -1,5 +1,7 @@
 # Compatibility: PHP, Exponential, databases, browsers
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 This page says what exp_sso runs on today, which kernel features it uses when they exist, and how the matrix is
 extended as PHP and Exponential move on. The aim is that a site set up today keeps working for many years and that
 every change of the matrix is a deliberate, documented decision.

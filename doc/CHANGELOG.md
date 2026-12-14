@@ -1,5 +1,7 @@
 # Changelog
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 All releases of exp_sso, newest first. Entries are grouped as Added, Updated, Removed, Renamed (and Security,
 Deprecated when they apply). Version numbers and the support periods are explained in [RELEASES.md](RELEASES.md);
 upgrade steps per version are in [UPGRADING.md](UPGRADING.md#version-notes).

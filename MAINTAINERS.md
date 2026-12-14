@@ -26,7 +26,8 @@ commit that gives them write access; remove them the same way.
 
 ## Triage
 
-Label every new issue within a week:
+Label every new issue within a week. The repository has GitHub's standard labels (`bug`, `documentation`,
+`enhancement`, `question`, `wontfix` ...); create `security` and `compatibility` the first time they are needed.
 
 | Label | Meaning | Next step |
 |---|---|---|
@@ -35,7 +36,7 @@ Label every new issue within a week:
 | `question` | usage or setup | answer, link the documentation; improve the documentation if the answer was missing |
 | `enhancement` | new feature or setting | discuss the use; check it fits the scope (single sign-on between own installations) |
 | `compatibility` | new PHP, kernel, database or browser behavior | reproduce on the new version, see [doc/COMPATIBILITY.md](doc/COMPATIBILITY.md) |
-| `docs` | documentation only | fix directly |
+| `documentation` | documentation only | fix directly |
 | `wontfix` | out of scope or unsafe | close with the reason and, where possible, an alternative |
 
 Ask reporters for the refusal reason from `var/log/exp_sso.log`; nearly every report can be placed with it

@@ -1,5 +1,7 @@
 # Testing and CI maintenance
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 exp_sso is tested on three levels: unit tests of the cryptographic core that need no installation, an end-to-end proof
 with real installations and a real browser before every functional release, and the rule examples for
 `exp_request_shield`. This page says how to run each, what they cover, and how to keep the CI working over the years.

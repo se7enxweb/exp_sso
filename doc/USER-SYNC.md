@@ -1,5 +1,7 @@
 # Mode C: user accounts across the sites
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 A token says "this is jane"; the member site has to know jane. There are three ways to make sure it does, plus a
 fallback.
 
@@ -30,7 +32,8 @@ UserMatch=id
 UnknownUser=refuse
 ```
 
-The token carries the user's object id and the member signs in exactly that user. Proven in the [proof run](EXAMPLES.md#the-proof-run) (phase 3).
+The token carries the user's object id and the member signs in exactly that user. Proven in the
+[proof run](EXAMPLES.md#the-proof-run) (phase 3).
 
 ## (ii) Syndication over SOAP
 
@@ -175,5 +178,5 @@ IssuerServerURL=https://login.internal.example.com     ; optional, else IssuerUR
 A valid token for a user the member does not know makes the member call `GET /expsso/profile?urid=<remote id>` on the
 login site (signed with the member's key; the login site answers only its `Members[]`, only for enabled users) and
 create the user from the profile before signing in. With `UnknownUser=create` the member creates the user from the
-token's claims alone (login and e-mail, no usable password). Proven in the [proof run](EXAMPLES.md#the-proof-run) (phase 1: `forums` had no users
-and got them by pull).
+token's claims alone (login and e-mail, no usable password). Proven in the [proof run](EXAMPLES.md#the-proof-run)
+(phase 1: `forums` had no users and got them by pull).

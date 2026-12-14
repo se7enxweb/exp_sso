@@ -1,5 +1,7 @@
 # Glossary
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Terms as they are used in the documentation and the code of exp_sso.
 
 | Term | Meaning |

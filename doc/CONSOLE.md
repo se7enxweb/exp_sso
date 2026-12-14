@@ -1,5 +1,7 @@
 # Console commands
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 All commands of exp_sso run from the root of the installation, through the kernel's console or directly:
 
 ```bash

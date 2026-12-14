@@ -19,7 +19,7 @@ visitor's other devices).
 | Composer package | [`se7enxweb/exp_sso`](https://packagist.org/packages/se7enxweb/exp_sso) |
 | Source | <https://github.com/se7enxweb/exp_sso> |
 | Documentation | [doc/](doc/README.md) |
-| Current release | 1.0.0 ([changelog](doc/CHANGELOG.md)) |
+| Releases | [GitHub releases](https://github.com/se7enxweb/exp_sso/releases), [changelog](doc/CHANGELOG.md) |
 | License | GNU General Public License v2.0 or later ([LICENSE](LICENSE)) |
 
 ## Contents

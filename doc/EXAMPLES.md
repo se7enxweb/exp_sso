@@ -1,5 +1,7 @@
 # Examples
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Complete setups for each mode, then the proof run that exercised them before the 1.0.0 release. The host names are
 examples; replace them with yours. Every INI block goes into `settings/override/<file>.append.php` of the site named
 above it, inside the usual `<?php /* #?ini charset="utf-8"?` … `*/ ?>` wrapper.
@@ -302,8 +304,8 @@ on the login site with the kernel's content API. The sites were removed afterwar
 All three sites on one database, one session store, `CookieDomain=.example.test`, the same site secret; exp_sso's
 flows switched off.
 
-- `session-check`: one cookie name, domain and store; the only finding was `CookieSecure=false` (the test installations ran on
-  http); the three installations showed the same site secret fingerprint
+- `session-check`: one cookie name, domain and store; the only finding was `CookieSecure=false` (the test
+  installations ran on http); the three installations showed the same site secret fingerprint
 - one session cookie for `.example.test`, HttpOnly, SameSite=Lax
 - signed in on the login site, then signed in on `forums.example.test` and `example.test` without any token
 - the kernel's `/user/logout` on `forums` signed out on the login site and on `example.test`

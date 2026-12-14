@@ -1,5 +1,7 @@
 # Versioning, releases and deprecation
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 This page is the contract between the project and the sites that use it: what a version number promises, how
 releases are made, how long a line is supported and how features are retired.
 

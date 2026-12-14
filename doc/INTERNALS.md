@@ -1,5 +1,7 @@
 # Internals
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 How exp_sso is built: its files, the kernel features it relies on, the flows step by step, and the exact formats that
 travel between installations. This page is the reference for auditors, maintainers, and anyone implementing the
 protocol elsewhere ([FORKING.md](FORKING.md#running-without-the-extensions-code)).

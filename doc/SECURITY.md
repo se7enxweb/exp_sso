@@ -1,5 +1,7 @@
 # Security model of exp_sso
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 This page describes how exp_sso protects your sites and what you must do yourself. To **report** a vulnerability, see
 the security policy in [SECURITY.md](../SECURITY.md) at the root of the repository (mail security@se7enx.com).
 
@@ -48,8 +50,8 @@ site. This page lists what exp_sso protects against, how, and what you have to d
 
 ## Two-step sign-in (2FA)
 
-The second factor is asked by the **web sign-in form** of the login site, nowhere else (the 7x rule: 2FA is never
-asked on REST, SOAP or other non-web paths). exp_sso issues a token only for a session that is fully signed in, and
+The second factor is asked by the **web sign-in form** of the login site, nowhere else (by design, Exponential never
+asks for a second factor on REST, SOAP or other non-web paths). exp_sso issues a token only for a session that is fully signed in, and
 the 2FA extension (`sevenx_authentication_2fa`) signs nobody in before the second step; so a member site trusts a
 sign-in that passed 2FA, and does not ask again. Accounts that must use 2FA should sign in only on the login site:
 with mode B the members have no password form of their own in the flow (and with `SendPasswordHash=disabled` the

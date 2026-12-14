@@ -1,5 +1,7 @@
 # The modes of exp_sso
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Single sign-on has two halves: **the session** (how a second site knows the visitor is signed in) and **the account**
 (how the second site knows the user at all). exp_sso offers two ways for the first half and three for the second.
 

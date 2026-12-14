@@ -1,5 +1,7 @@
 # Troubleshooting
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 ## First steps
 
 1. **Find the reason.** Look at the log of the site that refused: `var/log/exp_sso.log`, or the kernel's audit trail

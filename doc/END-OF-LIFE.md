@@ -1,5 +1,7 @@
 # End of life and archival
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Every software project ends one day. This page says how exp_sso will be retired so that no site is left with an
 unmaintained sign-in component by surprise, and what a site should do when that happens. Two cases are covered: a
 **release line** reaching its end, and the **whole project** being retired.

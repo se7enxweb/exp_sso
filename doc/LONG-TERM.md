@@ -1,5 +1,7 @@
 # Long-term compatibility
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Single sign-on sits between servers, browsers and people for as long as the sites live. Over twenty years,
 cryptography recommendations change, browsers change their cookie rules, clocks drift, servers move and the 32-bit
 time limit arrives. This page says what in exp_sso depends on each of these, what you can do today, and how the
@@ -175,7 +177,9 @@ exp_sso stores no token, key or password in the database. What it stores, and fo
 | received event ids and remote ids | `expsso_inbox` | `EventRetentionDays` |
 | fingerprint of what was sent per user | `expsso_userstate` | until replaced |
 
-The outbox holds user profiles (login, e-mail, the listed attributes, optionally the password hash) until delivered and
-pruned, and given-up events stay until you retry them (`hive retry`) or remove the hive; check `hive list` for them, include it in your data protection records and keep `EventRetentionDays` as short as your operations allow.
+The outbox holds user profiles (login, e-mail, the listed attributes, optionally the password hash). Delivered events
+are pruned after `EventRetentionDays`; given-up events stay until you retry them (`hive retry`) or remove the hive, so
+check `hive list` for them. Include the outbox in your data protection records and keep `EventRetentionDays` as short
+as your operations allow.
 The log file `var/log/exp_sso.log` holds user ids, hosts and client addresses: rotate it with the rest of the
 installation's logs.

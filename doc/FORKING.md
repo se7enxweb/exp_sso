@@ -1,5 +1,7 @@
 # Forking and vendoring
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 exp_sso is free software under the GNU General Public License v2.0 or later. You may run it, study it, change it and
 pass it on. This page explains how to keep a local copy safely, how to carry local changes, and how to take over the
 project if it is ever abandoned.

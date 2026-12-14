@@ -1,5 +1,7 @@
 # Mode B: the signed one-time token handoff
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 The login site and the member sites keep their own cookies and may live on any domains. When a member site needs to
 know who the visitor is, it sends the browser to the login site, which answers with a short-lived, single-use, signed
 token for exactly that member site. The member checks it and signs the user in with the kernel's own sign-in.

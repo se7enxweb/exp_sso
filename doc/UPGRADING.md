@@ -1,5 +1,7 @@
 # Upgrading and migrating
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 This page covers updating exp_sso to a newer release, introducing it into sites that have none, switching between
 modes, and moving the login site. Release-specific steps are listed per version at the end; the general procedure
 works for every release.

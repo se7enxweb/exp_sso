@@ -1,5 +1,7 @@
 # FAQ
 
+[Documentation index](README.md) | [Project README](../README.md)
+
 Short answers; each links to the page with the details.
 
 **Is this OAuth or OpenID Connect?**
