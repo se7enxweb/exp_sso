@@ -1,7 +1,25 @@
 # Troubleshooting
 
-Start with the log of the site that refused: `var/log/exp_sso.log` (and the kernel's audit trail, `access.expsso.*`).
-Every refusal names its reason.
+## First steps
+
+1. **Find the reason.** Look at the log of the site that refused: `var/log/exp_sso.log`, or the kernel's audit trail
+   (`access.expsso.*`). Every refusal names its reason, and the refusal page shows it as `Reason: <code>`. Look it up
+   in the table below.
+2. **Check the basics on both sites**:
+   ```bash
+   ./console ext:exp_sso:schema --check
+   ./console ext:exp_sso:key check
+   date -u; timedatectl status | grep -i synchronized     # clocks
+   ```
+3. **Reproduce with a test token** on the login site and inspect it on the member:
+   ```bash
+   ./console ext:exp_sso:token issue --aud=forums.example.com --login=<a test user>   # on the login site
+   ./console ext:exp_sso:token inspect <token>                                        # on the member
+   ```
+   `inspect` shows whether the member can verify the signature and how long the token is valid.
+4. **For hives**: `./console ext:exp_sso:hive list` and `hive test <host>` on the login site.
+
+When you ask for help, give the reason code, the versions and the mode, never the token or the key.
 
 ## Refusal reasons
 
@@ -67,3 +85,19 @@ are never checked.
 **An administrator cannot sign in on a member by SSO.** `admin` is in `ExcludedLogins[]` on purpose
 ([SECURITY.md](SECURITY.md)); sign in there with the password, or remove it from the list when the sites share one
 user table.
+
+**Sign-ins fail for everyone with `exp` or `iat`, or every hive event with 401, after a server was restored or moved.**
+The clock of that server is off. Check NTP or chrony; virtual machines can drift after a pause or snapshot. Do not
+raise `ClockSkew` to hide it ([LONG-TERM.md](LONG-TERM.md#clocks-and-clock-skew)).
+
+**Everything broke right after a key rotation.** A site still signs with a key the others do not list yet, or the old
+key was removed before every site had the new one. List both keys everywhere until all sites sign with the new one
+([SECURITY.md](SECURITY.md#keys)).
+
+**Hive events end with HTTP 409.** The hive has an account with the same login or e-mail but another remote id
+(`conflict`). An administrator decides which account is right; exp_sso never merges them.
+
+**A browser update stopped the silent sign-in.** Check that the session cookies are `SameSite=Lax` (not `Strict`) on
+the login site and the members; the flows rely on top-level navigation only
+([LONG-TERM.md](LONG-TERM.md#browsers-and-cookies)). Report anything else as an issue with the browser version.
+

@@ -1,4 +1,7 @@
-# Security of exp_sso
+# Security model of exp_sso
+
+This page describes how exp_sso protects your sites and what you must do yourself. To **report** a vulnerability, see
+the security policy in [SECURITY.md](../SECURITY.md) at the root of the repository (mail security@se7enx.com).
 
 Single sign-on concentrates trust: whoever controls the login site, or its key, can sign in as anyone on every member
 site. This page lists what exp_sso protects against, how, and what you have to do yourself.
@@ -36,6 +39,9 @@ site. This page lists what exp_sso protects against, how, and what you have to d
   1. generate `k2027a`, add it to `[KeySettings]` on every site (the old one stays listed);
   2. set `CurrentKey=k2027a` on the login site (new tokens and hive events use it; members accept both);
   3. after a day, remove the old key everywhere and delete its file.
+
+  Rotate at least once a year, and whenever someone who had access to a key leaves. Name keys with the year
+  (`k2027a`) so their age is visible.
   Hives: `hive add <host> --url=... --kid=k2027a` updates the hive's key.
 - **Compromise**: remove the key from every site at once (members stop accepting it immediately), generate a new one,
   and sign everyone out (the users' sessions on the members end with `user.logout`, or clear the session store).
@@ -89,3 +95,5 @@ token's nonce, never the token, a key or a password. The kernel's own entries (`
 - [ ] cron part `expsso` running on the login site
 - [ ] request-shield rules included where the shield runs
 - [ ] mode A only for subdomains you trust as much as the login site
+- [ ] a key rotation planned at least once a year
+- [ ] contact for security reports known in your team (security@se7enx.com for exp_sso itself)

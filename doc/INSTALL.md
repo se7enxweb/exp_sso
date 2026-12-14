@@ -4,6 +4,21 @@ Install the extension on **every** installation of the group: the login site and
 uses mode A (shared session) does not need it, but its `session-check` command is the easiest way to verify the
 settings.
 
+## Before you start
+
+| Requirement | Notes |
+|---|---|
+| Exponential 6.x | 6.0.15 or later recommended (secret store, audit trail, session tracker); see [COMPATIBILITY.md](COMPATIBILITY.md) |
+| PHP 7.4 or later, 64-bit | with the `json` and `curl` extensions |
+| A database the kernel supports | MySQL/MariaDB, PostgreSQL, SQLite, Oracle; all servers of one site on the same database |
+| https on every site | `RequireHttps=enabled` is the default |
+| Synchronized clocks | NTP or chrony on every server; see [LONG-TERM.md](LONG-TERM.md#clocks-and-clock-skew) |
+| Network paths between servers | only for hives and profile pulls: the login site's server reaches each hive's `/expsso/hive`, each pulling member reaches the login site's `/expsso/profile` |
+| A cron runner | a systemd timer or cron for `runcronjobs.php -q expsso` |
+
+Decide the mode first ([MODES.md](MODES.md)): which installation is the login site, which are members, and how
+accounts reach the members.
+
 ## 1. Get the code
 
 With Composer (recommended: `xne` and `exp:upgrade` can then update it like every other package):
@@ -128,13 +143,7 @@ Or cron: `* * * * * cd /var/www/login.example.com && php runcronjobs.php -q exps
 
 Then sign in on the login site and open `https://<member>/expsso/login?r=/`.
 
-## Upgrading
+## Upgrading and removing
 
-`composer update se7enxweb/exp_sso` (or `xne upgrade --package=se7enxweb/exp_sso:<version>`), then
-`./console ext:exp_sso:schema --install` (adds any new table), the autoloads and the caches as in step 2. The
-[CHANGELOG](CHANGELOG.md) says when a release needs more.
-
-## Removing
-
-Remove `exp_sso` from `ActiveExtensions[]`, clear the caches, then remove the package. The `expsso_*` tables can be
-dropped afterwards; nothing else in the database refers to them.
+Upgrading to a new release, switching modes and removing the extension are described in
+[UPGRADING.md](UPGRADING.md).

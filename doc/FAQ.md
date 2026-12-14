@@ -1,5 +1,7 @@
 # FAQ
 
+Short answers; each links to the page with the details.
+
 **Is this OAuth or OpenID Connect?**
 No. It is a simpler, closed protocol between your own Exponential sites that share a key: a signed one-time token
 (HMAC-SHA256, not a JWT library), plus signed server to server events. There are no client registrations, no
@@ -45,3 +47,37 @@ They can share one session (mode A with `SessionNamePerSiteAccess=disabled`) or 
 **What is stored where?**
 Login site: hives, outbox, user fingerprints, rate counters. Members: used nonces, sign-out epochs, received event ids,
 rate counters. No token and no key is stored in the database.
+
+**When should I use a standard identity provider (OpenID Connect, SAML) instead?**
+When the sites that need the sign-in are not all Exponential installations you run, when users sign in with accounts
+from another organization, or when you need consent screens, scopes or client registrations. exp_sso is for a group of
+your own Exponential sites sharing a key; it is simpler and has fewer moving parts.
+
+**Will the removal of third-party cookies in browsers break it?**
+No. exp_sso never uses third-party cookies, frames or cross-site scripts; every step is a top-level navigation. See
+[LONG-TERM.md](LONG-TERM.md#browsers-and-cookies).
+
+**Is HMAC-SHA256 still safe in twenty years, with quantum computers?**
+It is the most robust part of the design: there is no public-key cryptography to break, and a 256-bit key keeps a wide
+margin. If the recommendation ever changes, the format version and key ids allow a change without downtime
+([LONG-TERM.md](LONG-TERM.md#crypto-agility)).
+
+**How often should keys be rotated?**
+At least once a year, when a person with access leaves, and at once after a suspected leak. Rotation needs no downtime
+([SECURITY.md](SECURITY.md#keys)).
+
+**Can I upgrade the sites one by one?**
+Yes. Within a major line every release understands the others, so the order does not matter
+([UPGRADING.md](UPGRADING.md)).
+
+**Which PHP versions are supported, and what happens when a new one comes out?**
+PHP 7.4 to 8.5 today. New versions are added to the CI as they appear; old ones are dropped only in a minor release,
+announced ahead ([COMPATIBILITY.md](COMPATIBILITY.md)).
+
+**Can a site that is not Exponential take part?**
+Yes, if you implement the member or hive side: the formats are documented in
+[INTERNALS.md](INTERNALS.md#wire-formats), and `classes/expssotoken.php` needs no kernel and can be reused.
+
+**Where do I report a security problem?**
+By mail to security@se7enx.com, never in a public issue ([SECURITY.md](../SECURITY.md)).
+

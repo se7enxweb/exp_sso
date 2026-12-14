@@ -1,5 +1,9 @@
 # Internals
 
+How exp_sso is built: its files, the kernel features it relies on, the flows step by step, and the exact formats that
+travel between installations. This page is the reference for auditors, maintainers, and anyone implementing the
+protocol elsewhere ([FORKING.md](FORKING.md#running-without-the-extensions-code)).
+
 ## Files
 
 ```
@@ -86,12 +90,95 @@ for every enabled hive (unique per hive and id) → fingerprint stored. `deliver
 2xx `ok` = sent; 4xx except 408/429 = given up; else retry with backoff; a hive with 0 or 5xx is skipped for the rest
 of the run. `reconcile()`: every published object of the user classes (except anonymous), in batches.
 
+## Wire formats
+
+These formats are the contract between installations. Within a major line they only grow
+([RELEASES.md](RELEASES.md#compatibility-promise)); a change of meaning gets a new version number
+([LONG-TERM.md](LONG-TERM.md#changing-the-algorithm-the-plan)).
+
+### Token
+
+```
+token     = base64url( claims-json ) "." base64url( HMAC-SHA256( key, "expsso1." + base64url( claims-json ) ) )
+base64url = RFC 4648 section 5 alphabet, no padding
+```
+
+- The second part is always 43 characters; the first at least 8. A token longer than 4096 bytes is refused unread.
+- Claims are a JSON object: `v` (integer, `1`), `kid`, `typ` (`login`, `logout`, `anon`), `iss`, `aud`, `iat`, `exp`
+  (integers, unix seconds), `jti` (32 lower-case hex characters); `login` tokens add `uid`, `urid`, `login`, `email`;
+  `logout` tokens add `ret`. Unknown claims are ignored, which leaves room for additions.
+- The key is looked up by `kid`; keys shorter than 32 bytes are never used; comparison is constant time.
+- Where it travels: the path of `/expsso/accept/<token>` and `/expsso/logout/<token>`, or the query parameter
+  `expsso_token` on any page of a member (the kernel's single sign-on hook).
+
+### Signed server-to-server request
+
+Headers of every hive delivery and profile pull:
+
+| Header | Value |
+|---|---|
+| `X-ExpSso-Sender` | the sender's public host |
+| `X-ExpSso-Kid` | the key id |
+| `X-ExpSso-Timestamp` | unix seconds; refused when more than `ClockSkew` from the receiver's clock |
+| `X-ExpSso-Signature` | base64url( HMAC-SHA256( key, text ) ), 43 characters |
+
+```
+text = "expsso-request-1\n" + METHOD + "\n" + path-with-query + "\n" + timestamp + "\n" + sender-host + "\n"
+       + hex( SHA-256( body ) )
+```
+
+The receiver accepts the request when the sender is listed (hive: `Sender[]`; login site: `Members[]`), the key id is
+the one configured for that sender or the receiver's `CurrentKey` (during a rotation), and the signature matches.
+
+### Hive event
+
+`POST /expsso/hive`, `Content-Type: application/json`, at most 64 KB:
+
+```json
+{
+  "event": "user.update",
+  "id": "3f1c...e9 (8-64 of A-Z a-z 0-9 . _ -)",
+  "sent": 1797000000,
+  "profile": {
+    "remote_id": "...", "login": "jane", "email": "jane@example.com", "enabled": 1,
+    "class": "user", "name": "Jane Doe",
+    "attributes": { "first_name": "Jane", "last_name": "Doe" },
+    "hash": "(only with SendPasswordHash)", "hash_type": "bcrypt"
+  }
+}
+```
+
+| Answer | Meaning | Sender does |
+|---|---|---|
+| `200 {"ok":true}` | applied | marks it sent |
+| `200 {"ok":true,"duplicate":true}` | this event id was applied before | marks it sent |
+| `200 {"ok":true,"ping":true,"host":...}` | answer to `hive.ping` (`hive test`) | - |
+| `400` body, `401` signature, `404` not a hive, `405` not POST, `409` conflict (an account with the same login or e-mail but another remote id), `413` too large, `422` event not accepted, excluded login or invalid profile | permanent refusal | gives up the event |
+| `408`, `429`, `5xx`, no answer | temporary | retries with backoff |
+
+`user.logout` needs only `profile.remote_id`; it answers `{"ok":true,"known":false}` for a user the hive does not
+have.
+
+### Profile pull
+
+`GET /expsso/profile?urid=<remote id>` on the login site, signed as above by a member listed in `Members[]` with its
+key (`MemberKey[]` or `CurrentKey`). Answers `200 {"ok":true,"profile":{...}}` (the same profile as a hive event),
+`404` for a user that is unknown, disabled or locked, `401` for a bad signature, `429` over the rate limit.
+
+### Cookies and session variables
+
+| Name | Where | Purpose |
+|---|---|---|
+| `expsso_checked` (cookie) | member | a silent check found the visitor anonymous; `AutoCheckInterval` seconds, host-only, `HttpOnly`, `SameSite=Lax`, `Secure` on https |
+| `expSsoIssuer`, `expSsoSignedInAt`, `expSsoUserKey` (session) | member | a session signed in by SSO: from which login site, when, and the user key compared with the sign-out epoch |
+| `expSsoPendingIssue` (session) | login site | the member and return path of an issue request waiting for the sign-in |
+
 ## Tables
 
-See [INSTALL.md](INSTALL.md#3-create-the-tables); the columns are in `share/db_schema.dba`.
+See [INSTALL.md](INSTALL.md#3-create-the-tables) for what each table holds and [LONG-TERM.md](LONG-TERM.md#data-you-keep)
+for how long; the columns are in `share/db_schema.dba` and `sql/<engine>/schema.sql`.
 
 ## Tests
 
-- `php tests/run.php`: the token and request signature code (43 checks), on every PHP version in CI.
-- The end-to-end proof (three installations, a browser): [EXAMPLES.md](EXAMPLES.md#the-proof-run).
-- `share/request-shield/exp_sso.rules`: `request-shield test <main.rules>` runs its examples.
+See [TESTING.md](TESTING.md): the unit tests of the token code (`php tests/run.php`), the end-to-end proof with three
+installations and a browser, and the request-shield rule examples.

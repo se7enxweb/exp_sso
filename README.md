@@ -1,65 +1,105 @@
 # Exponential Single Sign-On (exp_sso)
 
-Sign in once, on one site, and be signed in on every site of the group.
+[![CI](https://github.com/se7enxweb/exp_sso/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/se7enxweb/exp_sso/actions/workflows/ci.yml)
+[![Packagist version](https://img.shields.io/packagist/v/se7enxweb/exp_sso.svg)](https://packagist.org/packages/se7enxweb/exp_sso)
+[![Packagist downloads](https://img.shields.io/packagist/dt/se7enxweb/exp_sso.svg)](https://packagist.org/packages/se7enxweb/exp_sso)
+[![PHP](https://img.shields.io/packagist/dependency-v/se7enxweb/exp_sso/php.svg)](doc/COMPATIBILITY.md)
+[![License: GPL v2 or later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
+
+**Sign in once, on one site, and be signed in on every site of the group.**
 
 `exp_sso` is an extension for Exponential 6.x. A visitor signs in on a **login site** (for example
-`https://login.example.com`, or the normal `https://example.com/user/login`) and is then signed in on the **member
-sites** (`https://example.com`, `https://forums.example.com`, or sites on entirely different domains) without typing a
-password again. Signing out on any of them signs the visitor out everywhere.
+`https://login.example.com`, or the ordinary `https://example.com/user/login`) and is then signed in on every
+**member site** (`https://example.com`, `https://forums.example.com`, or sites on entirely different domains) without
+typing a password again. Signing out on any of them signs the visitor out everywhere (with hives, also on the
+visitor's other devices).
+
+| | |
+|---|---|
+| Composer package | [`se7enxweb/exp_sso`](https://packagist.org/packages/se7enxweb/exp_sso) |
+| Source | <https://github.com/se7enxweb/exp_sso> |
+| Documentation | [doc/](doc/README.md) |
+| Current release | 1.0.0 ([changelog](doc/CHANGELOG.md)) |
+| License | GNU General Public License v2.0 or later ([LICENSE](LICENSE)) |
+
+## Contents
+
+- [Why exp_sso](#why-exp_sso)
+- [Which mode do I need?](#which-mode-do-i-need)
+- [Features](#features)
+- [Compatibility](#compatibility)
+- [Quick start](#quick-start)
+- [How it works](#how-it-works)
+- [Security at a glance](#security-at-a-glance)
+- [Console commands](#console-commands)
+- [Documentation](#documentation)
+- [Support](#support)
+- [Reporting a security problem](#reporting-a-security-problem)
+- [Contributing and maintenance](#contributing-and-maintenance)
+
+## Why exp_sso
+
+Organizations that run more than one Exponential site (a main site, a forum, a shop, a members' area, a partner site on
+another domain) want their users to have **one account and one sign-in**. The kernel already shares a session between
+siteaccesses of one parent domain; it cannot sign a user in across domains, end a session everywhere at once, or keep
+user accounts in step between separate installations. `exp_sso` adds exactly that, and nothing more.
 
 It is built on the kernel's own parts wherever they exist: the session cookie settings of `site.ini [Session]`, the
 kernel's sign-in (`eZUser::loginCurrent()`), its single sign-on hook (`[UserSettings] SingleSignOnHandlerArray`), its
 redirect safety (`eZRedirectManager`), secret store (`expSecrets`), audit trail (`expAudit`), session tracker and
-content API. What the kernel does not have (signed tokens across domains, single use, sign-out everywhere, pushing user
-accounts to other installations) is what the extension adds.
+content API. That keeps the extension small, auditable and in step with the kernel as it evolves.
 
-- Source: <https://github.com/se7enxweb/exp_sso>
-- Composer package: [`se7enxweb/exp_sso`](https://packagist.org/packages/se7enxweb/exp_sso)
-- Issues: <https://github.com/se7enxweb/exp_sso/issues>
-- License: GNU General Public License v2.0 or later ([LICENSE](LICENSE))
-
-## Contents
-
-- [Which mode do I need?](#which-mode-do-i-need)
-- [Requirements](#requirements)
-- [Install](#install)
-- [Quick start: a login site and two member sites](#quick-start-a-login-site-and-two-member-sites)
-- [How it works](#how-it-works)
-- [Security at a glance](#security-at-a-glance)
-- [Console commands](#console-commands)
-- [What was proven](#what-was-proven)
-- [Documentation](#documentation)
-- [Contributing](#contributing)
+It is deliberately **not** OAuth 2 or OpenID Connect: it is a closed, documented protocol between installations that
+you run and that share a key. See the [FAQ](doc/FAQ.md) for when a standard identity provider is the better choice.
 
 ## Which mode do I need?
 
 | Your sites | Mode | Extension needed? | Read |
 |---|---|---|---|
 | All on one parent domain (`example.com`, `forums.example.com`, `login.example.com`), one database or one user table | **A. Shared session** | No: kernel settings only (the extension's `session-check` command verifies them) | [doc/SHARED-SESSION.md](doc/SHARED-SESSION.md) |
-| Different domains (`example.com`, `example-forums.net`), or one parent domain where you do not want a cookie for every subdomain | **B. Signed token handoff** | Yes | [doc/TOKEN-HANDOFF.md](doc/TOKEN-HANDOFF.md) |
-| How do the user accounts get to the other sites? | **C. User accounts** | (i) shared tables: nothing; (ii) syndication over SOAP; (iii) hive events of this extension, or pull on first sign-in | [doc/USER-SYNC.md](doc/USER-SYNC.md) |
+| Different domains (`example.com`, `example-forums.net`), or one parent domain where you do not want one cookie for every subdomain | **B. Signed token handoff** | Yes | [doc/TOKEN-HANDOFF.md](doc/TOKEN-HANDOFF.md) |
+| How do the user accounts reach the other sites? | **C. User accounts** | (i) shared tables: nothing; (ii) syndication over SOAP; (iii) hive events of this extension, or pull on first sign-in | [doc/USER-SYNC.md](doc/USER-SYNC.md) |
 
-Modes combine: a shared session for `*.example.com`, tokens for the partner domain, and hive events to keep the
+Modes combine: a shared session for `*.example.com`, tokens for a partner domain, and hive events to keep the
 partner's user accounts in step. [doc/MODES.md](doc/MODES.md) compares them in detail.
 
-## Requirements
+## Features
 
-- Exponential 6.x (the legacy kernel); 6.0.15 or later gets the most out of the kernel's redirect safety, secret store,
-  audit trail and session tracker, and the extension falls back to safe defaults where an older 6.x lacks one of them
-- PHP 7.4 to 8.5 (written to run unchanged on 8.6), with `json` and `curl`
-- Any database the kernel runs on: MySQL/MariaDB, PostgreSQL, SQLite, Oracle (the tables are generated by the
-  kernel's own schema handlers, `sql/<engine>/schema.sql`)
-- https between the sites (an `http://` test setup has to say so explicitly)
+- **Cross-domain sign-in** with signed, short-lived (60 s), single-use tokens bound to one target site.
+- **Silent sign-in**: an anonymous visitor who is already signed in on the login site is signed in on a member site on
+  the first page view, without a click (`AutoCheck`), and bots are left alone.
+- **Sign-out everywhere**: a signed redirect chain through every member plus a server-to-server `user.logout` event
+  that also ends sessions on other devices.
+- **User accounts kept in step** (hives): create, update, disable, enable and sign-out events with retries, backoff,
+  idempotent event ids and a reconcile sweep; or **pull on first sign-in** from the login site.
+- **No account takeover**: matching by remote id, conflicts reported, administrator accounts excluded by default.
+- **Key rotation without downtime**: several keys by key id, one current signing key, per-member keys if wanted.
+- **Keys never in INI files or git**: the kernel's secret store, environment variables or 0600 key files.
+- **Rate limits** per view and client address, and rules for `exp_request_shield`.
+- **Audit trail** (`access.expsso.*`) and `var/log/exp_sso.log`, never containing a token, key or password.
+- **Every database the kernel runs on**: MySQL/MariaDB, PostgreSQL, SQLite, Oracle.
+- **Console commands** for tables, keys, hives, mode A checks, test tokens and the cron work.
 
-## Install
+## Compatibility
 
-On **every** installation of the group:
+| exp_sso | Exponential | PHP | Databases | Status |
+|---|---|---|---|---|
+| 1.0.x | 6.x (6.0.15 or later recommended) | 7.4, 8.0, 8.1, 8.2, 8.3, 8.4, 8.5 (written to run unchanged on 8.6) | MySQL/MariaDB, PostgreSQL, SQLite, Oracle | supported |
+
+Extensions `json` and `curl` are required. On a kernel older than 6.0.15 the extension falls back to key files, its
+own log file and the session handler instead of `expSecrets`, `expAudit` and the session tracker. The full matrix, and
+how it is extended as new PHP and Exponential versions appear, is in [doc/COMPATIBILITY.md](doc/COMPATIBILITY.md).
+
+## Quick start
+
+A login site `login.example.com` and two member sites `example.com` and `forums.example.com`, each with its own
+database. Do steps 1 and 2 on **every** installation.
+
+**1. Install and activate.**
 
 ```bash
 composer require se7enxweb/exp_sso
 ```
-
-The installer places the extension in `extension/exp_sso`. Then:
 
 ```ini
 ; settings/override/site.ini.append.php
@@ -69,24 +109,18 @@ ActiveExtensions[]=exp_sso
 
 ```bash
 php bin/php/ezpgenerateautoloads.php -e
-./console ext:exp_sso:schema --install        # creates the seven expsso_* tables (idempotent)
+./console ext:exp_sso:schema --install        # creates the seven expsso_* tables (safe to run again)
 php bin/php/ezcache.php --clear-all
 ```
 
-Without Composer: copy a release to `extension/exp_sso` and continue as above. Every step, with the cron part and the
-web server notes, is in [doc/INSTALL.md](doc/INSTALL.md).
-
-## Quick start: a login site and two member sites
-
-The login site is `login.example.com`; the members are `example.com` and `forums.example.com`.
-
-**1. One key, on every site.** Make it once, copy the file to the other servers (scp, never e-mail or git):
+**2. One key, on every site.** Make it once and copy the file to the other servers over ssh (never by mail, never into
+git):
 
 ```bash
 ./console ext:exp_sso:key generate --kid=k2026a --file=/etc/exp_sso/k2026a.key
 ```
 
-**2. The login site** (`settings/override/exp_sso.ini.append.php`):
+**3. The login site** (`settings/override/exp_sso.ini.append.php`):
 
 ```ini
 <?php /* #?ini charset="utf-8"?
@@ -107,7 +141,7 @@ Members[]=forums.example.com
 */ ?>
 ```
 
-**3. Each member site**, here `forums.example.com`:
+**4. Each member site**, here `forums.example.com`:
 
 ```ini
 <?php /* #?ini charset="utf-8"?
@@ -130,15 +164,18 @@ AutoCheck=enabled
 */ ?>
 ```
 
-**4. Links.** On the member sites, link to `/expsso/login?r=<page>` to sign in and `/expsso/logout?r=<page>` to sign
+**5. Links.** On the member sites, link to `/expsso/login?r=<page>` to sign in and `/expsso/logout?r=<page>` to sign
 out everywhere; on the login site, link to `/expsso/logout`. The template `design:expsso/links.tpl` draws both:
 
 ```smarty
 {include uri='design:expsso/links.tpl'}
 ```
 
-That is all: a visitor who signs in on `login.example.com` is signed in on `forums.example.com` the moment they arrive
-there (`AutoCheck=enabled`), and their account is created there from the login site's profile on the first visit
+**6. The cron part** on the login site every minute (hive delivery and clean-up), on members once an hour:
+`php runcronjobs.php -q expsso` (a systemd timer is shown in [doc/INSTALL.md](doc/INSTALL.md#5-the-cron-part)).
+
+A visitor who signs in on `login.example.com` is now signed in on `forums.example.com` the moment they arrive there
+(`AutoCheck=enabled`), and their account is created there from the login site's profile on the first visit
 (`UnknownUser=pull`). Complete, runnable setups for every mode are in [doc/EXAMPLES.md](doc/EXAMPLES.md).
 
 ## How it works
@@ -162,31 +199,26 @@ there (`AutoCheck=enabled`), and their account is created there from the login s
 
 When the visitor is not signed in on the login site, the issue view sends them to its sign-in page first (and back
 afterwards through the kernel's `RedirectAfterLogin`), or, for a silent check, answers with a signed "nobody is signed
-in" so the member site lets them through as a guest. Sign-out everywhere walks the browser through every member's
-`/expsso/logout/<logout token>` and back, and tells the hives (`user.logout`) so sessions on other devices end too.
-[doc/INTERNALS.md](doc/INTERNALS.md) has the whole picture.
+in" token so the member site lets them through as a guest. Sign-out everywhere walks the browser through every
+member's `/expsso/logout/<logout token>` and back, and tells the hives (`user.logout`) so sessions on other devices end
+too. Every step uses top-level navigations only (no frames, no third-party cookies), so it keeps working as browsers
+tighten their cookie rules. [doc/INTERNALS.md](doc/INTERNALS.md) has the whole picture.
 
 ## Security at a glance
 
 - **No open redirect.** Tokens are only issued for hosts listed in `[IssuerSettings] Members[]`; return paths are
-  checked with the kernel's `eZRedirectManager::unsafeReason()` and stay on the site.
-- **Signed, short-lived, single-use, bound tokens.** HMAC-SHA256 with a shared secret of at least 32 bytes kept in the
-  secret store or a 0600 key file (never in an INI file or git); 60 seconds by default; bound to the target host, the
-  login site and one nonce, which the member site stores so a second use is refused; clock skew allowance configurable.
-- **Signed server to server calls.** Hive events and profile pulls carry an HMAC over method, path, time, sender and
+  checked with the kernel's `eZRedirectManager` rules and stay on the site.
+- **Signed, short-lived, single-use, bound tokens.** HMAC-SHA256 with a shared secret of at least 32 bytes; 60 seconds
+  by default; bound to the target host, the login site, the kind of token and one nonce that the member stores so a
+  second use is refused.
+- **Signed server-to-server calls.** Hive events and profile pulls carry an HMAC over method, path, time, sender and
   body; the receiver knows each sender by host and key.
-- **The kernel's sign-in.** A member site signs in with `eZUser::loginCurrent()`: new session id, session tracker and
-  password stamp as with a password sign-in. Two-step sign-in (2FA) is asked once, on the login site's web form.
-- **Sign-out everywhere,** also for sessions on other devices (hive `user.logout`, the kernel's session tracker).
-- **Rate limits** per view and client address, and a tested `request-shield` rule file
-  ([share/request-shield/exp_sso.rules](share/request-shield/exp_sso.rules)) for sites with `exp_request_shield`.
-- **Audit**: every token issued, accepted or refused, every sign-out and hive event goes to the kernel's audit trail
-  (`access.expsso.*`) and `var/log/exp_sso.log`, without the token.
-- **Accounts are never taken over.** A user is matched by remote id; an existing account with the same login or e-mail
-  but another remote id is reported as a conflict, and the logins in `ExcludedLogins[]` (`admin` by default) never
-  sign in or travel by single sign-on.
+- **The kernel's sign-in.** A new session id, the session tracker and the password stamp, exactly as with a password
+  sign-in. Two-step sign-in (2FA) is asked once, on the login site's web form.
+- **Least exposure of secrets.** Keys are referenced by id and read from the secret store or a 0600 file; tokens,
+  keys and passwords never reach a log.
 
-The full threat model is in [doc/SECURITY.md](doc/SECURITY.md).
+The threat model, key handling, rotation and a deployment checklist are in [doc/SECURITY.md](doc/SECURITY.md).
 
 ## Console commands
 
@@ -194,39 +226,49 @@ All commands run as `./console ext:exp_sso:<name>` (or `php extension/exp_sso/bi
 
 | Command | What it does |
 |---|---|
-| `schema --install` / `--check` / `--print=<engine>` | the tables of the extension |
-| `key list` / `key check` / `key generate --kid=<kid> --file=<path>` / `--secret=<name>` | keys (never prints one) |
+| `schema --install` / `--check` / `--print=<engine>` / `--write-files` | the tables of the extension |
+| `key list` / `check` / `generate --kid=<kid> --file=<path>` or `--secret=<name>` | keys (a key value is never printed) |
 | `hive add <host> --url=<url> --kid=<kid>` / `list` / `test` / `remove` / `enable` / `disable` | the hives of a login site |
 | `hive push <login\|remote id\|all>` / `deliver` / `retry` | send user events now, deliver, requeue given-up events |
 | `session-check [--list=a,b,c]` | mode A: compares the session settings and the site secret fingerprint |
 | `token issue --aud=<host> --login=<login>` / `token inspect <token>` | for tests: a token by hand, a token's claims |
 | `cron` | what the cron part `expsso` does, once, with a report |
 
-## What was proven
-
-Before release, three throwaway Exponential 6.0.15 installations (`login.example.test`, `example.test`,
-`forums.example.test`, each with its own database) were driven with a real browser (Playwright, Chromium) through every
-mode: 76 end-to-end checks, all passing, plus 43 unit tests of the token code on PHP 7.4, 8.0 and 8.5 and 169
-request-shield rule examples. The checks and how to run them again are listed in [doc/EXAMPLES.md](doc/EXAMPLES.md).
+Every option is described in [doc/CONSOLE.md](doc/CONSOLE.md).
 
 ## Documentation
 
-| File | Contents |
+Start at the [documentation index](doc/README.md). The most used pages:
+
+| You want to | Read |
 |---|---|
-| [doc/INSTALL.md](doc/INSTALL.md) | installation, tables, cron part, web server and proxy notes, upgrading |
-| [doc/MODES.md](doc/MODES.md) | the modes compared, how to choose, how they combine |
-| [doc/SHARED-SESSION.md](doc/SHARED-SESSION.md) | mode A: the exact `site.ini [Session]` settings, defaults, session stores, security |
-| [doc/TOKEN-HANDOFF.md](doc/TOKEN-HANDOFF.md) | mode B: sign-in, silent sign-in, sign-out everywhere, the token format |
-| [doc/USER-SYNC.md](doc/USER-SYNC.md) | mode C: shared tables, syndication over SOAP, hive events, pull on first sign-in |
-| [doc/SECURITY.md](doc/SECURITY.md) | threat model, keys and rotation, 2FA, rate limits, logging, checklist |
-| [doc/CONFIGURATION.md](doc/CONFIGURATION.md) | every setting of `exp_sso.ini` |
-| [doc/INTERNALS.md](doc/INTERNALS.md) | classes, views, tables, hooks, the flows step by step |
-| [doc/TROUBLESHOOTING.md](doc/TROUBLESHOOTING.md) | every refusal reason and what to do |
-| [doc/FAQ.md](doc/FAQ.md) | short answers |
-| [doc/EXAMPLES.md](doc/EXAMPLES.md) | complete setups for each mode and the proof run |
-| [doc/CHANGELOG.md](doc/CHANGELOG.md) | releases |
+| install, upgrade or remove it | [INSTALL](doc/INSTALL.md), [UPGRADING](doc/UPGRADING.md) |
+| choose and set up a mode | [MODES](doc/MODES.md), [SHARED-SESSION](doc/SHARED-SESSION.md), [TOKEN-HANDOFF](doc/TOKEN-HANDOFF.md), [USER-SYNC](doc/USER-SYNC.md), [EXAMPLES](doc/EXAMPLES.md) |
+| look up a setting or a command | [CONFIGURATION](doc/CONFIGURATION.md), [CONSOLE](doc/CONSOLE.md) |
+| understand or audit the code | [INTERNALS](doc/INTERNALS.md), [SECURITY](doc/SECURITY.md) |
+| fix a problem | [TROUBLESHOOTING](doc/TROUBLESHOOTING.md), [FAQ](doc/FAQ.md) |
+| plan for the long run | [COMPATIBILITY](doc/COMPATIBILITY.md), [LONG-TERM](doc/LONG-TERM.md), [RELEASES](doc/RELEASES.md) |
+| maintain, fork or retire it | [MAINTAINERS](MAINTAINERS.md), [TESTING](doc/TESTING.md), [FORKING](doc/FORKING.md), [END-OF-LIFE](doc/END-OF-LIFE.md) |
+| look up a term | [GLOSSARY](doc/GLOSSARY.md) |
 
-## Contributing
+## Support
 
-Issues and pull requests are welcome at <https://github.com/se7enxweb/exp_sso>. Run `php tests/run.php` before you
-send a change; the CI runs the PHP lint on 7.4 to 8.5, the tests and the version checks on every push.
+- Questions, bugs and feature requests: [GitHub issues](https://github.com/se7enxweb/exp_sso/issues). Include the
+  exp_sso, Exponential and PHP versions, the mode, and the refusal reason from `var/log/exp_sso.log` (never a token or
+  a key).
+- General contact: [7x](https://se7enx.com), info@se7enx.com.
+- Commercial support for Exponential installations is offered by 7x.
+
+## Reporting a security problem
+
+Do **not** open a public issue. Mail **security@se7enx.com**; you get a first answer within one business day. The full
+policy, the supported versions and the response times are in [SECURITY.md](SECURITY.md).
+
+## Contributing and maintenance
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you send a change; run
+`php tests/run.php` first (the CI runs the PHP lint on every supported PHP version, the tests and the version checks on
+every push). Maintainers follow [MAINTAINERS.md](MAINTAINERS.md): release checklist, triage, dependency updates and
+the yearly review.
+
+Copyright (C) 1998 - 2026 Exponential Foundation and 7x. Licensed under the GNU General Public License v2.0 or later.

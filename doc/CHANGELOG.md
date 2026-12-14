@@ -1,5 +1,16 @@
 # Changelog
 
+All releases of exp_sso, newest first. Entries are grouped as Added, Updated, Removed, Renamed (and Security,
+Deprecated when they apply). Version numbers and the support periods are explained in [RELEASES.md](RELEASES.md);
+upgrade steps per version are in [UPGRADING.md](UPGRADING.md#version-notes).
+
+## Unreleased
+
+- Updated: documentation for the whole life cycle: a documentation index, console reference, configuration reference
+  with ranges and examples, wire formats, upgrade and migration guide, versioning, release and deprecation policy,
+  compatibility matrix, long-term notes (crypto agility, browsers and cookies, clocks, the year 2038), testing and CI,
+  forking, end of life, glossary; security policy, contribution guide and maintainer handbook at the root.
+
 ## 1.0.0 (2026-12-13)
 
 First release.
