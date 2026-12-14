@@ -1,0 +1,20 @@
+# Changelog
+
+## 1.0.0 (2026-12-13)
+
+First release.
+
+- Added: mode A support: `./console ext:exp_sso:session-check` compares the kernel's `[Session]` settings of
+  siteaccesses and the site secret fingerprint of installations that share a session.
+- Added: mode B, the signed one-time token handoff: views `expsso/login`, `expsso/issue`, `expsso/accept/<token>`,
+  `expsso/check` (silent sign-in, `AutoCheck`), `expsso/logout` (sign-out everywhere with a signed redirect chain);
+  HMAC-SHA256 tokens bound to issuer, audience, kind, a 60 second lifetime and a single-use nonce; the kernel's single
+  sign-on hook for `?expsso_token=` on any page.
+- Added: mode C, user accounts: hives (signed `user.create`, `user.update`, `user.disable`, `user.enable`,
+  `user.logout` events with retries, backoff, idempotent event ids and a reconcile sweep), pull on first sign-in
+  (`/expsso/profile`), matching by remote id, `ExcludedLogins[]`, no takeover of existing accounts.
+- Added: keys from the kernel's secret store or 0600 key files, key ids and rotation; console commands `schema`, `key`,
+  `hive`, `session-check`, `token`, `cron`; cron part `expsso`.
+- Added: rate limits per view, audit names `access.expsso.*`, `var/log/exp_sso.log` without tokens, request-shield
+  rules with examples.
+- Added: tables for MySQL/MariaDB, PostgreSQL, SQLite and Oracle; documentation in `doc/`.
