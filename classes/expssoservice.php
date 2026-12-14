@@ -28,6 +28,9 @@ class expSsoService
     /** The cookie that remembers a silent check said "not signed in" */
     const CHECK_COOKIE = 'expsso_checked';
 
+    /** The kernel's cookie for HTTP caches: a visitor that sends it is signed in (pages are not served from a cache) */
+    const LOGGED_IN_COOKIE = 'is_logged_in';
+
     /** The longest return path passed through the login site */
     const MAX_RETURN_LENGTH = 1024;
 
@@ -265,6 +268,9 @@ class expSsoService
     public static function signIn( eZUser $user, array $claims )
     {
         $user->loginCurrent();
+        // the accept view ends with a redirect, before the kernel sets is_logged_in at the end of a request: without it
+        // the page the visitor lands on could come from a front cache and look signed out
+        self::setLoggedInCookie();
         if ( method_exists( 'eZUser', 'updateLastVisit' ) )
             eZUser::updateLastVisit( (int)$user->attribute( 'contentobject_id' ) );
         $http = eZHTTPTool::instance();
@@ -285,9 +291,78 @@ class expSsoService
             eZUser::logoutCurrent();
             expSsoLog::event( 'logout', array( 'user' => $id, 'by' => $why ) );
         }
+        // the kernel's logout removes it from 6.0.15 on (then this does nothing); older kernels leave it
+        self::clearLoggedInCookie();
         $http = eZHTTPTool::instance();
         foreach ( array( self::SESSION_ISSUER, self::SESSION_AT, self::SESSION_KEY ) as $name )
             $http->removeSessionVariable( $name );
+    }
+
+    /**
+     * Sends the kernel's is_logged_in cookie, as the kernel does at the end of a request of a signed-in visitor (same
+     * name, value, path, domain, lifetime, Secure and SameSite; not HttpOnly). Not when site.ini
+     * [SiteAccessSettings] CheckValidity=true (the kernel sends none then) or the headers have gone out.
+     */
+    public static function setLoggedInCookie()
+    {
+        if ( !self::loggedInCookieWanted() )
+            return;
+        setcookie( self::LOGGED_IN_COOKIE, 'true', self::loggedInCookieOptions() );
+        $_COOKIE[self::LOGGED_IN_COOKIE] = 'true';
+    }
+
+    /** Removes the is_logged_in cookie (expired, with the path and domain it was set with), when the browser sent it. */
+    public static function clearLoggedInCookie()
+    {
+        if ( !isset( $_COOKIE[self::LOGGED_IN_COOKIE] ) || !self::loggedInCookieWanted() )
+            return;
+        setcookie( self::LOGGED_IN_COOKIE, '', array( 'expires' => 1 ) + self::loggedInCookieOptions() );
+        unset( $_COOKIE[self::LOGGED_IN_COOKIE] );
+    }
+
+    /** @return bool whether this request may send the is_logged_in cookie */
+    protected static function loggedInCookieWanted()
+    {
+        if ( headers_sent() )
+            return false;
+        $ini = eZINI::instance();
+        return !( $ini->hasVariable( 'SiteAccessSettings', 'CheckValidity' )
+                  && $ini->variable( 'SiteAccessSettings', 'CheckValidity' ) === 'true' );
+    }
+
+    /**
+     * The setcookie() options of is_logged_in: the kernel's own (eZSession::siteCookieOptions(), 6.0.15 and later,
+     * from site.ini [Session]); on an older kernel the same rule from the session cookie's parameters, which the
+     * kernel set from site.ini [Session] when the session started.
+     *
+     * @return array
+     */
+    public static function loggedInCookieOptions()
+    {
+        if ( class_exists( 'eZSession' ) && method_exists( 'eZSession', 'siteCookieOptions' ) )
+            return eZSession::siteCookieOptions();
+        return self::cookieOptionsFromParams( session_get_cookie_params(), time() );
+    }
+
+    /**
+     * The setcookie() options of a cookie sent exactly where and as long as the session cookie with the parameters
+     * $params (session_get_cookie_params()) is, readable by scripts (not HttpOnly). Pure.
+     *
+     * @param array $params lifetime, path, domain, secure, samesite
+     * @param int $now the time a lifetime counts from
+     * @return array
+     */
+    public static function cookieOptionsFromParams( array $params, $now )
+    {
+        $lifetime = isset( $params['lifetime'] ) ? (int)$params['lifetime'] : 0;
+        $options = array( 'expires' => $lifetime > 0 ? (int)$now + $lifetime : 0,
+                          'path' => isset( $params['path'] ) && $params['path'] !== '' ? (string)$params['path'] : '/',
+                          'domain' => isset( $params['domain'] ) ? (string)$params['domain'] : '',
+                          'secure' => !empty( $params['secure'] ),
+                          'httponly' => false );
+        if ( isset( $params['samesite'] ) && $params['samesite'] !== '' )
+            $options['samesite'] = (string)$params['samesite'];
+        return $options;
     }
 
     /** Remembers for AutoCheckInterval seconds that a silent check found nobody signed in. */

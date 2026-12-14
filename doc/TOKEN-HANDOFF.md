@@ -89,7 +89,8 @@ A link on the member site starts it:
    - The visitor is signed in: the view signs a token for `forums.example-forums.net` and redirects to
      `https://forums.example-forums.net/expsso/accept/<token>?r=%2Fforum%2Ftopic%2F7`.
 3. The accept view verifies the token (below), finds the user, checks the account is enabled and not locked, calls
-   `eZUser::loginCurrent()` and redirects to `/forum/topic/7`, a path of its own site; anything else becomes `/`.
+   `eZUser::loginCurrent()`, sends the kernel's `is_logged_in` cookie (so no front cache answers the signed-in visitor
+   with an anonymous page) and redirects to `/forum/topic/7`, a path of its own site; anything else becomes `/`.
 
 A member that receives a token on any other URL (`/forum?expsso_token=<token>`) hands it to the accept view through the
 kernel's single sign-on hook, `SingleSignOnHandlerArray[]=ExpSso` (class `eZExpSsoSSOHandler`), so the token never

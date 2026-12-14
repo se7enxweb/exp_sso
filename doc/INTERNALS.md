@@ -45,6 +45,7 @@ tests/run.php            unit tests (no installation needed)
 | Feature | Where | Fallback on an older 6.x |
 |---|---|---|
 | `eZUser::loginCurrent()` / `logoutCurrent()` | sign in / out | (always present) |
+| `eZSession::siteCookieOptions()` (6.0.15) | the `is_logged_in` cookie set at sign-in, removed at sign-out | the session cookie's parameters |
 | `[UserSettings] SingleSignOnHandlerArray` | `eZExpSsoSSOHandler` | (always present) |
 | `eZRedirectManager::unsafeReason()`, `eZModule::allowedRedirectHosts()` | return paths | paths of the site only |
 | `expSecrets` (6.0.15) | keys by name | key files |
@@ -69,7 +70,7 @@ tests/run.php            unit tests (no installation needed)
    decode (format, JSON, version, key id, HMAC), `validate()` (typ, aud, iss, iat/exp with skew, lifetime, nonce
    format), `useNonce()` (select, then insert under the primary key; a second insert fails) → claims.
    `typ=anon` → set the check cookie, redirect to P. `typ=login` → `userFor()` (UserMatch; else pull/create/refuse) →
-   `canSignIn()` (enabled, not locked, not anonymous) and not excluded → `signIn()`: `loginCurrent()`, last visit,
+   `canSignIn()` (enabled, not locked, not anonymous) and not excluded → `signIn()`: `loginCurrent()`, the kernel's `is_logged_in` cookie for HTTP caches, last visit,
    session variables `expSsoIssuer`, `expSsoSignedInAt`, `expSsoUserKey` → redirect to P (audited `accept`).
 
 ## The sign-out everywhere, step by step

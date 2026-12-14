@@ -16,6 +16,7 @@ set_error_handler( function ( $no, $message, $file, $line )
 } );
 require __DIR__ . '/../classes/expssotoken.php';
 require __DIR__ . '/../classes/expssoschema.php';
+require __DIR__ . '/../classes/expssoservice.php';
 
 $passed = 0;
 $failed = 0;
@@ -178,6 +179,14 @@ foreach ( array( 'mysql', 'postgresql' ) as $engine )
     check( "upgrade of $engine widens every time column (console and file)", $ok );
 }
 check( 'no upgrade statements for sqlite and oracle (already 64-bit)', !expSsoSchema::upgradeStatements( 'sqlite' ) && !expSsoSchema::upgradeStatements( 'oracle' ) );
+
+// the is_logged_in cookie on a kernel without eZSession::siteCookieOptions(): where and as long as the session cookie
+$o = expSsoService::cookieOptionsFromParams( array( 'lifetime' => 0, 'path' => '/', 'domain' => '', 'secure' => true, 'httponly' => true, 'samesite' => 'Lax' ), $now );
+check( 'is_logged_in: session cookie lifetime, path, Secure, SameSite', $o === array( 'expires' => 0, 'path' => '/', 'domain' => '', 'secure' => true, 'httponly' => false, 'samesite' => 'Lax' ) );
+$o = expSsoService::cookieOptionsFromParams( array( 'lifetime' => 3600, 'path' => '/forum', 'domain' => '.example.com', 'secure' => false ), $now );
+check( 'is_logged_in: a lifetime counts from now, path and domain kept, never HttpOnly', $o['expires'] === $now + 3600 && $o['path'] === '/forum' && $o['domain'] === '.example.com' && $o['secure'] === false && $o['httponly'] === false && !isset( $o['samesite'] ) );
+check( 'is_logged_in: empty path is /', expSsoService::cookieOptionsFromParams( array( 'path' => '' ), $now )['path'] === '/' );
+check( 'is_logged_in: the kernel\'s cookie name', expSsoService::LOGGED_IN_COOKIE === 'is_logged_in' );
 
 // helpers
 check( 'new key is 64 hex', preg_match( '/^[a-f0-9]{64}$/', expSsoToken::newKey() ) === 1 );
