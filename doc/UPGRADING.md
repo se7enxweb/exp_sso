@@ -127,6 +127,15 @@ and what was deprecated.
 - Deprecated:
 -->
 
+### 1.0.3 (2026-12-15)
+
+- Required steps: none besides the code update on the login site; no table, setting or rule file changes. On
+  Exponential Velocity restart the workers (deploy) so they load the changed view.
+- Optional steps: none. A Content-Security-Policy on the login site that forbids inline scripts still works: the
+  page's meta refresh and link move the chain on without the script.
+- Order of upgrade between sites: only the login site's logout view changes; members need no update.
+- Deprecated: nothing.
+
 ### 1.0.2 (2026-12-14)
 
 - Required steps: none besides the code update; no table, setting or rule file changes. On Exponential Velocity

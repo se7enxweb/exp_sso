@@ -6,6 +6,14 @@ All releases of exp_sso, newest first. Entries are grouped as Added, Updated, Re
 Deprecated when they apply). Version numbers and the support periods are explained in [RELEASES.md](RELEASES.md);
 upgrade steps per version are in [UPGRADING.md](UPGRADING.md#version-notes).
 
+## 1.0.3 (2026-12-15)
+
+- Fixed: the sign-out chain stopped half way in a browser and left the later member sites signed in. Each step on the
+  login site answered with a 302 to the next member, and browsers give up after 20 redirects in a row (Chromium:
+  `ERR_TOO_MANY_REDIRECTS`); with 12 members the chain is 26 redirects. A chain step now answers with a small page that
+  moves on at once (meta refresh, `location.replace()` and a link), sent `no-store`, `noindex` and without a referrer,
+  so the browser's redirect count starts again at every step and a chain of any length completes.
+
 ## 1.0.2 (2026-12-14)
 
 - Fixed: a visitor signed in by single sign-on saw cached pages as if signed out. The accept view signed in and
