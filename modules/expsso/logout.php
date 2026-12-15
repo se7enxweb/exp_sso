@@ -35,7 +35,20 @@ if ( $arg1 === 'step' )
     if ( !ctype_digit( $arg2 ) || !expSsoService::checkChainSignature( (int)$arg2, expSsoView::get( 'r' ), expSsoView::get( 's', 64 ) ) )
         return expSsoView::error( 'chain', 400 );
     $next = expSsoService::logoutChainURL( (int)$arg2, $final );
-    expSsoHttp::go( $next !== null ? $next : $final );
+    $url = $next !== null ? $next : $final;
+    // Each chain step on the login site answers with a page that moves on at once instead of a 302. Browsers stop
+    // after 20 redirects in a row (Chromium: ERR_TOO_MANY_REDIRECTS), and with 12 members the chain is 26 redirects,
+    // so it broke half way and the later members stayed signed in. A page resets that count.
+    if ( !headers_sent() )
+    {
+        header( 'Content-Type: text/html; charset=utf-8' );
+        header( 'Cache-Control: no-store, private' );
+        header( 'Referrer-Policy: no-referrer' );
+        header( 'X-Robots-Tag: noindex' );
+    }
+    $escaped = htmlspecialchars( $url, ENT_QUOTES | ENT_SUBSTITUTE );
+    echo '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=' . $escaped . '"><title>Signing out</title></head><body><p><a href="' . $escaped . '">Continue signing out</a></p><script>location.replace(' . json_encode( $url, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ');</script></body></html>';
+    eZExecution::cleanExit();
 }
 
 // a member: one step of the chain
